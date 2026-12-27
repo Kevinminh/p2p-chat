@@ -2,8 +2,9 @@
 
 A chat panel for a meeting. Messages go straight from browser to browser over
 WebRTC data channels. A small signaling server introduces people to each other
-and never sees a message. Only the addresses of links go to the web server, which
-[makes the previews](#link-previews).
+and never sees a message. The web server gets the addresses of links, to
+[make the previews](#link-previews), and what you write only if you turn on
+[suggestions](#suggestions-while-you-write).
 
 **Try it live: https://p2p-chat.notert.io/**. Open it in two windows and join with
 different names.
@@ -183,6 +184,30 @@ A message with a link gets a card with the title, description and picture of tha
 
 To leave previews out, don't give `ChatRoom` a `linkPreviewUrl`.
 
+## Suggestions while you write
+
+Write "I will create a document on this right away!", and a suggestion to create a
+document appears above the text field. For now it is only the look: choosing it doesn't do
+anything yet.
+
+Behind it is Jev, a decision model from TypeSafe. It doesn't write text. It gets the draft
+and six options, five actions and "only a message", and answers how likely each one is. A
+suggestion shows from 70%. In a test with 30 drafts in English and Norwegian, all answers
+were right, after about 0.2 seconds.
+
+- **It is off until you turn it on**, with the sparkles button. The draft then goes to our
+  web server and to TypeSafe before you press Send. That breaks the idea that messages stay
+  between the people in the room, so each person decides for themselves. Our server
+  doesn't keep or log the text.
+- **It asks when you pause**, not for every letter, and ignores answers to a text that has
+  changed since. The server allows a fixed number of questions a minute, because anyone can
+  call it and each one costs a little.
+- **The chat doesn't need it.** Without a key, or when Jev is slow or down, there are no
+  suggestions and everything else works.
+
+It needs `TYPESAFE_API_KEY` for the web server: in `apps/web/.env` on your own computer, or
+as a variable in Coolify. The key stays on the server.
+
 ## Many messages
 
 The list is virtualized with TanStack Virtual, inside the `MessageScroller` of
@@ -282,8 +307,8 @@ The further a test is from the rules, the slower it is, so there are fewer of th
 2. **Whole chats** (`chat.test.ts`): several people on a fake network, who join, leave,
    lose their connection and come back.
 3. **Signaling** (`signaling.test.ts`): a real server with real WebSockets.
-4. **The web server** (`apps/web/src/server`): which addresses it refuses, and reading a
-   page.
+4. **The web server** (`apps/web/src/server`): which addresses it refuses, reading a page,
+   and when it suggests something.
 5. **Real browsers** (`e2e/chat.spec.ts`): the things a fake can't prove, with real WebRTC
    between separate browser contexts.
 6. **Bad timing** (`e2e/connect.spec.ts`): real WebRTC too, but the test plays the
@@ -384,6 +409,8 @@ would not depend on me remembering it:
   sender's browser. The domain on the card is always the real one.
 - **Some websites refuse previews**, or only show them to the large services. The link
   then has no card.
+- **The limits on the web server are for everyone together**, so one person can use them up.
+  Then there are no previews or suggestions for a minute, but the chat goes on.
 - **Searching the page** with the browser only finds the rows that are drawn,
   because the list is virtualized.
 - **No file sharing** yet.
