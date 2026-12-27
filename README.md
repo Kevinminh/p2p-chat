@@ -96,6 +96,11 @@ servers, with a password that works for a day.
 | `packages/protocol`                | Every message type, and checking what comes in   |
 | `packages/ui`                      | Shared components, built with UI SDK             |
 
+**Separation of concerns.** Each part knows as little as possible about the others.
+`state.ts` knows nothing of the network or React, `room.ts` nothing of messages, and the
+components only show the state. `chat.ts` ties them together, and gets its network as an
+argument. So the rules can be tested without a browser, and a whole chat without WebRTC.
+
 `packages/protocol` has one file for each subject: `room.ts` (people, joining),
 `signaling.ts` (connection setup) and `chat.ts` (what browsers send each other). A
 change there is a type error in every app that has to follow.
@@ -188,12 +193,27 @@ sends the `id`: everyone empties the text and keeps the row, marked as deleted.
   sender and content, and the steps of each WebRTC connection.
 - **DEV mode**, the button in the bottom right corner of the web app, shows the same log
   on the page. It also shows how each connection is doing: its state, who called, if the
-  path is direct, the round trip, and how much was sent. One switch takes the signaling server down for everyone, for two minutes at most. Another
-  one takes only your own tab offline.
+  path is direct, the round trip, and how much was sent. It has three switches for a demo: take
+  your own tab offline, put it behind a strict firewall, or take the signaling server
+  down for everyone, for two minutes at most.
 
 The server log can't show who typed or sent what, because messages never pass
 through a server. Network addresses are left out of the logs and DEV mode on purpose,
 because people share their screens.
+
+## Simulated people
+
+To see the chat with more people, let some join from real browsers. They talk now and
+then, and leave when you press Ctrl+C:
+
+```bash
+pnpm simulate                                         # three people, on localhost:3000
+pnpm simulate --people 5 --room retro                 # five people, in another room
+pnpm simulate --url https://p2p-chat.notert.io        # on the live site
+```
+
+Add `--show` to see their windows. Ten people is the limit, because everyone connects to
+everyone, and all of them run on your computer. This needs Google Chrome.
 
 ## Tests
 
@@ -210,16 +230,23 @@ The browser tests use the Google Chrome on your computer, so there is no browser
 download. They start the web app and the signaling server themselves, or use the
 ones that already run on ports 3000 and 8787.
 
-What they cover:
+### Testing strategy
 
-- **Message checks** (`packages/protocol`) and **chat rules** (`state.test.ts`): pure
-  functions, no setup.
-- **Several people** (`chat.test.ts`): complete chats on a fake network. This works
-  because `createChat` gets its network as an argument.
-- **Signaling** (`signaling.test.ts`): a real server with real WebSockets.
-- **Browser** (`e2e/chat.spec.ts`): real WebRTC between separate browser contexts.
-- **Bad timing** (`e2e/connect.spec.ts`): real WebRTC too, but the test plays the
-  signaling server. It makes two offers cross, loses one, and hands out a TURN server.
+Most of what can go wrong is in the rules: who may edit what, which edit wins, in what
+order messages appear. So most tests are there, where they are fast and need no setup.
+The further a test is from the rules, the slower it is, so there are fewer of them.
+
+1. **Rules and message checks** (`state.test.ts` and `packages/protocol`): pure functions.
+2. **Whole chats** (`chat.test.ts`): several people on a fake network, who join, leave,
+   lose their connection and come back.
+3. **Signaling** (`signaling.test.ts`): a real server with real WebSockets.
+4. **Real browsers** (`e2e/chat.spec.ts`): the things a fake can't prove, with real WebRTC
+   between separate browser contexts.
+5. **Bad timing** (`e2e/connect.spec.ts`): real WebRTC too, but the test plays the
+   signaling server. It makes two offers cross, loses one, and hands out a TURN server.
+
+Not covered: Safari, Firefox, real phones, and two different networks. Those I can only
+try by hand.
 
 ## Edge cases
 
@@ -233,6 +260,8 @@ What they cover:
 - **Two networks don't allow a direct path**, for example a phone on 4G and a computer at
   home. The connection then goes through a TURN server. DEV mode shows which path is
   used.
+- **A strict firewall only lets web traffic through.** The last way out is TLS to the TURN
+  server on port 443. To try that, DEV mode has a switch that uses nothing else.
 - **An offer or an answer gets lost.** If a call has no open channel after ten seconds,
   the caller tries again.
 - **The other person is gone.** The signaling server tells the caller, who then stops
@@ -245,10 +274,15 @@ What they cover:
 
 **People who come and go**
 
-- **Someone loses their connection.** The others see "Ann left", and "Ann is back" once
-  it is repaired. Ann keeps the same id and can still edit older messages, and both
-  sides send each other what they missed. That includes the messages that Ann wrote while
-  offline, as long as the tab stays open.
+- **A participant disconnects and reconnects.** The others see "Ann left", and "Ann is
+  back" once the connection is repaired, which the app does by itself. Ann keeps the same
+  id and can still edit older messages. Both sides send each other everything they have,
+  so nobody misses a message, edit or delete. What Ann writes while offline shows "Not
+  delivered yet", and arrives when she is back, as long as the tab stays open.
+- **A new participant joins.** Yes, they see the message history. Everyone who is there
+  sends all the messages they know, also from people who already left. Duplicates are
+  merged, so it doesn't matter who is first or if someone drops out halfway. If nobody is
+  left in the room, there is no history to get.
 - **Someone reloads the page.** The tab remembers their name (`sessionStorage`) and
   joins again, until they leave with the X. They count as a new person: they get the
   history, but can no longer edit their older messages.
