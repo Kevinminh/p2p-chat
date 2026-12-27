@@ -121,7 +121,10 @@ export function ChatPanel({
           {...(isWide && regionProps)}
         >
           {isEmpty ? (
-            <NoMessages isAlone={people.length === 1} />
+            <NoMessages
+              isAlone={people.length === 1}
+              isOnline={snapshot.online}
+            />
           ) : (
             <MessageList
               state={snapshot}

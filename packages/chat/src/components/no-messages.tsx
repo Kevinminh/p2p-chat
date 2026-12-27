@@ -9,7 +9,13 @@ import {
 } from "@workspace/ui/components/empty"
 import { InviteButton } from "./invite-button"
 
-export function NoMessages({ isAlone }: { isAlone: boolean }) {
+type Props = {
+  isAlone: boolean
+  /** Without the server, we can't know who else is in the room. */
+  isOnline: boolean
+}
+
+export function NoMessages({ isAlone, isOnline }: Props) {
   return (
     <Empty className="p-6">
       <EmptyHeader>
@@ -17,11 +23,7 @@ export function NoMessages({ isAlone }: { isAlone: boolean }) {
           <MessageCircleIcon />
         </EmptyMedia>
         <EmptyTitle>No messages yet</EmptyTitle>
-        <EmptyDescription>
-          {isAlone
-            ? "You are the first one here. Send the link to the people you want to talk to."
-            : "Say hello to the people in the room."}
-        </EmptyDescription>
+        <EmptyDescription>{describe(isAlone, isOnline)}</EmptyDescription>
       </EmptyHeader>
       {isAlone && (
         <EmptyContent>
@@ -30,4 +32,11 @@ export function NoMessages({ isAlone }: { isAlone: boolean }) {
       )}
     </Empty>
   )
+}
+
+function describe(isAlone: boolean, isOnline: boolean) {
+  if (!isAlone) return "Say hello to the people in the room."
+  return isOnline
+    ? "You are the first one here. Send the link to the people you want to talk to."
+    : "You will see who is here as soon as you are connected to the server."
 }

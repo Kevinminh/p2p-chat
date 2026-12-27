@@ -105,3 +105,18 @@ test("a call that gets no answer is made again", async ({ browser }) => {
   await bob.clock.fastForward(10_000)
   await expectToChat(ann, bob)
 })
+
+test("nobody is called the first one before the server has answered", async ({
+  browser,
+}) => {
+  let answer = () => {}
+  const ann = await join(browser, "Ann", (from) => {
+    answer = () => from.say({ type: "welcome", peers: [] })
+  })
+  await expect(ann.getByText("Connecting to the server…")).toBeVisible()
+  await expect(ann.getByText("You will see who is here")).toBeVisible()
+  await expect(ann.getByText("You are the first one here")).toBeHidden()
+
+  answer()
+  await expect(ann.getByText("You are the first one here")).toBeVisible()
+})
