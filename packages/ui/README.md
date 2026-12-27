@@ -1,7 +1,11 @@
 # @workspace/ui
 
-The shared [shadcn/ui](https://ui.shadcn.com) components, built on Base UI and
-Tailwind 4. They know nothing about chat.
+The shared [shadcn/ui](https://ui.shadcn.com) components, built with
+[UI SDK](https://ui-sdk.dev) and Tailwind 4. They know nothing about chat.
+
+The core of UI SDK (`@ui-sdk/core`) is framework-agnostic and holds the behavior. These
+components use its React adapter (`@ui-sdk/react`), so they are for React only. UI SDK is
+in beta, so both versions are pinned. Its docs are in `node_modules/@ui-sdk/react/docs`.
 
 ## Use it
 
