@@ -272,9 +272,15 @@ export const joinRoom =
 
     return {
       send(data, to) {
-        for (const { peer, channel } of links.values())
-          if (channel.readyState === "open" && (!to || to === peer.id))
+        for (const { peer, channel } of links.values()) {
+          if (channel.readyState !== "open" || (to && to !== peer.id)) continue
+          try {
             channel.send(data)
+          } catch (error) {
+            // Such as a full queue. The others still have to get it.
+            warn("webrtc", `${peer.name}: could not send`, String(error))
+          }
+        }
       },
       leave,
       setOutage,
