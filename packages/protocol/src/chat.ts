@@ -23,6 +23,8 @@ export const MAX_TEXT = 2000
 
 const text = z.string().min(1).max(MAX_TEXT)
 const count = z.int().nonnegative()
+/** A later time than this is not a valid `Date`, and showing it would fail. */
+const time = count.max(8.64e15)
 
 const messageSchema = z.object({
   id: z.string(),
@@ -31,7 +33,7 @@ const messageSchema = z.object({
   /** Goes up by one for every message, so everyone sorts them the same way. */
   clock: count,
   /** Only shown to people. Computer clocks disagree, so never sort by it. */
-  sentAt: count,
+  sentAt: time,
   /** How many times the text was edited. */
   rev: count,
   deleted: z.boolean(),
@@ -44,7 +46,7 @@ const eventSchema = z.discriminatedUnion("type", [
     id: z.string(),
     text,
     clock: count,
-    sentAt: count,
+    sentAt: time,
   }),
   z.object({ type: z.literal("edit"), id: z.string(), text, rev: count }),
   z.object({ type: z.literal("delete"), id: z.string() }),

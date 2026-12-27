@@ -11,6 +11,10 @@ test.each([
   ["an unknown type", '{"type":"dance"}'],
   ["a missing field", '{"type":"edit","id":"m1","text":"new"}'],
   ["a wrong type", '{"type":"delete","id":1}'],
+  [
+    "a time that is not a date",
+    '{"type":"message","id":"m1","text":"hi","clock":1,"sentAt":9000000000000000}',
+  ],
   ["an empty text", '{"type":"edit","id":"m1","text":"","rev":1}'],
   [
     "a text that is too long",
