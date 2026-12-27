@@ -173,7 +173,8 @@ JSON over one reliable, ordered data channel for each pair of people, defined in
   sender and content, and the steps of each WebRTC connection.
 - **DEV mode**, the button in the bottom right corner of the web app, shows the same log
   on the page. It also shows how each connection is doing: its state, who called, if the
-  path is direct, the round trip, and how much was sent.
+  path is direct, the round trip, and how much was sent. A switch takes the signaling server down
+  for everyone, for two minutes at most, to see what an outage does.
 
 The server log can't show who typed or sent what, because messages never pass
 through a server. Network addresses are left out of the logs and DEV mode on purpose,
@@ -225,7 +226,7 @@ What they cover:
   and the network addresses carry the same id. What belongs to an older attempt is
   ignored.
 - **The signaling server goes down.** Open chats keep working. The app reconnects
-  every two seconds, and newcomers can join again after that.
+  every two seconds, and newcomers can join again after that. DEV mode has a switch to try this.
 
 **People who come and go**
 
@@ -266,6 +267,8 @@ What they cover:
   two browsers. The signaling server passes on the keys that they check each other with,
   so a dishonest server could put itself in between.
 - **No sign-in.** Anyone who knows the name of a room can join it, with any name.
+- **Anyone can start the demo outage** in DEV mode. That is fine for a demo, but not for a
+  product. It ends by itself after two minutes.
 - **Searching the page** with the browser only finds the rows that are drawn,
   because the list is virtualized.
 - **No file sharing** yet.
