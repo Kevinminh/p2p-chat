@@ -72,6 +72,7 @@ export const joinRoom =
     /** Helps to find a path. The signaling server sends it when we join. */
     let iceServers: RTCIceServer[] = []
     let isBehindFirewall = false
+    let isOffline = false
     let retry: ReturnType<typeof setTimeout>
 
     function connectToServer() {
@@ -98,12 +99,22 @@ export const joinRoom =
     }
 
     /** A page can't turn off the Wi-Fi, so this closes what goes through it. */
-    function setOffline(isOffline: boolean) {
-      log("webrtc", isOffline ? "this tab is offline" : "this tab is back")
-      if (!isOffline) return connectToServer()
+    function setOffline(isOn: boolean) {
+      log("webrtc", isOn ? "this tab is offline" : "this tab is back")
+      isOffline = isOn
+      if (isOn) disconnect()
+      else connectToServer()
+    }
+
+    function disconnect() {
       disconnectFromServer()
       onOnline(false, false)
       for (const link of links.values()) close(link)
+    }
+
+    /** The back button can show this page again as it was, but disconnected. */
+    function onPageShow({ persisted }: PageTransitionEvent) {
+      if (persisted && !isOffline) connectToServer()
     }
 
     /** A page can't block ports, so this only uses what would get through. */
@@ -257,7 +268,8 @@ export const joinRoom =
     }
 
     function leave() {
-      window.removeEventListener("pagehide", leave)
+      window.removeEventListener("pagehide", disconnect)
+      window.removeEventListener("pageshow", onPageShow)
       disconnectFromServer()
       for (const link of links.values()) {
         clearTimeout(link.retry)
@@ -267,7 +279,8 @@ export const joinRoom =
     }
 
     // Say goodbye when the tab closes, so others don't wait for a timeout.
-    window.addEventListener("pagehide", leave)
+    window.addEventListener("pagehide", disconnect)
+    window.addEventListener("pageshow", onPageShow)
     connectToServer()
 
     return {
