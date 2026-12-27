@@ -10,8 +10,20 @@ test("a suggestion follows what you write, until you turn it off", async ({
     if (isDown) return route.fulfill({ status: 503 })
     const { text } = route.request().postDataJSON()
     asked.push(text)
-    const action = /document/.test(text) ? "create_document" : undefined
-    return route.fulfill({ json: { action } })
+    const likely = /document/.test(text) ? 0.96 : 0.2
+    const action = likely > 0.7 ? "create_document" : undefined
+    const probabilities = {
+      only_a_message: 1 - likely,
+      create_document: likely,
+    }
+    const why = {
+      model: "jev-test",
+      probabilities,
+      minProbability: 0.7,
+      tokens: 985,
+      ms: 180,
+    }
+    return route.fulfill({ json: { action, why } })
   })
   await page.goto(`/?room=${crypto.randomUUID()}`)
   await expect(page.getByText("your text goes to our server")).toBeVisible()
@@ -21,14 +33,30 @@ test("a suggestion follows what you write, until you turn it off", async ({
   const suggestion = page.getByRole("button", { name: /Create a document/ })
   const text = "I will create a document right away!"
 
+  // DEV mode shows what Jev answers, also when there is nothing to suggest.
+  const tools = page.getByRole("complementary", { name: "Developer tools" })
+  await tools.getByRole("button", { name: "DEV mode" }).click()
+  await tools.getByRole("tab", { name: "Jev" }).click()
+  const jev = tools.getByRole("tabpanel", { name: "Jev" })
+  await expect(jev.getByText("Waiting for you to write")).toBeVisible()
+
   // On from the start. It asks once, and not for every letter.
   await input.pressSequentially(text)
   await expect(suggestion).toBeVisible()
   expect(asked).toEqual([text])
+  await expect(jev.getByText(text)).toBeVisible()
+  await expect(jev.getByText("Suggests “Create a document”")).toBeVisible()
+  await expect(jev.getByRole("listitem").first()).toHaveText(
+    /Create a document.*96%/
+  )
 
   // It goes away when it no longer fits, when dismissed, and when the message is sent.
   await input.fill("How was your weekend?")
   await expect(suggestion).toBeHidden()
+  await expect(jev.getByText("Suggests nothing")).toBeVisible()
+  await expect(jev.getByRole("listitem").first()).toHaveText(
+    /Only a message.*80%/
+  )
   await input.fill(text)
   await expect(suggestion).toBeVisible()
   await input.press("Escape")
@@ -41,7 +69,7 @@ test("a suggestion follows what you write, until you turn it off", async ({
 
   isDown = true
   await input.fill("Another document, while Jev is down")
-  await page.waitForTimeout(1000)
+  await expect(jev.getByText("The server has no key for Jev")).toBeVisible()
   await expect(suggestion).toBeHidden()
   await input.press("Enter")
   await expect(
@@ -53,6 +81,7 @@ test("a suggestion follows what you write, until you turn it off", async ({
   await page.getByRole("button", { name: "Suggestions, on" }).click()
   await page.getByRole("switch", { name: "Suggest actions" }).click()
   await page.keyboard.press("Escape")
+  await expect(jev.getByText("Suggestions are off")).toBeVisible()
   asked.length = 0
   await input.fill(text)
   await page.waitForTimeout(1000)

@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react"
-import { isAction, type Action } from "@workspace/protocol/suggestion"
+import type { Action, Suggestion } from "@workspace/protocol/suggestion"
+import { log, warn } from "../log"
+import { setProgress, type Check } from "./progress"
 
 /** Ask when someone stops writing for a moment, and not for every letter. */
 const PAUSE_MS = 600
 /** Shorter texts, such as "ok", say too little. */
-const MIN_TEXT = 8
+export const MIN_TEXT = 8
 
 /**
  * The action that fits the text, if there is one. Without a `url`, nothing is ever
@@ -16,12 +18,22 @@ export function useSuggestion(url: string | undefined, draft: string) {
   const text = draft.trim()
 
   useEffect(() => {
-    if (!url || text.length < MIN_TEXT) return setAction(undefined)
+    if (!url || text.length < MIN_TEXT) {
+      setProgress(text ? "too short" : "empty")
+      return setAction(undefined)
+    }
+    setProgress("writing")
     const controller = new AbortController()
     const { signal } = controller
     const timer = setTimeout(async () => {
-      const answer = await ask(url, text, signal).catch(() => undefined)
-      if (!signal.aborted) setAction(answer)
+      setProgress("asking")
+      const check = await ask(url, text, signal)
+      if (signal.aborted) return
+      setAction(check.answer?.action)
+      setProgress("done", check)
+      if (check.answer)
+        log("jev", check.answer.action ?? "nothing to suggest", check)
+      else warn("jev", check.error, check)
     }, PAUSE_MS)
     // The text changed, so an answer to the old one is no longer welcome.
     return () => {
@@ -33,14 +45,34 @@ export function useSuggestion(url: string | undefined, draft: string) {
   return action
 }
 
-async function ask(url: string, text: string, signal: AbortSignal) {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text }),
-    signal,
-  })
-  if (!response.ok) return undefined
-  const { action } = await response.json()
-  return isAction(action) ? action : undefined
+const ERRORS: Record<number, string> = {
+  429: "Too many questions this minute",
+  502: "Jev didn't answer the server",
+  503: "The server has no key for Jev",
+}
+
+async function ask(
+  url: string,
+  text: string,
+  signal: AbortSignal
+): Promise<Check> {
+  const start = performance.now()
+  const ms = () => Math.round(performance.now() - start)
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+      signal,
+    })
+    if (!response.ok) {
+      const { status } = response
+      const error = ERRORS[status] ?? `The server answered ${status}`
+      return { text, ms: ms(), error }
+    }
+    const answer: Suggestion = await response.json()
+    return { text, ms: ms(), answer }
+  } catch {
+    return { text, ms: ms(), error: "The server didn't answer" }
+  }
 }

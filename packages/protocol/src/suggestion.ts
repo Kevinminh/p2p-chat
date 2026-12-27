@@ -24,8 +24,23 @@ export const ACTIONS = [
 ] as const
 export type Action = (typeof ACTIONS)[number]
 
-/** What our server answers. Without an action, it is only a message. */
-export type Suggestion = { action?: Action }
+/** Everything Jev can choose from. */
+export type Option = Action | "only_a_message"
+
+/** What our server answers. Without an action, there is nothing to suggest. */
+export type Suggestion = { action?: Action; why: Why }
+
+/** Where the answer comes from, for the dev panel. */
+export type Why = {
+  model: string
+  /** From 0 to 1, for each option. */
+  probabilities: Partial<Record<Option, number>>
+  /** An action needs at least this much to be suggested. */
+  minProbability: number
+  tokens: number
+  /** How long Jev took, measured by our server. */
+  ms: number
+}
 
 export const isAction = (value: unknown): value is Action =>
   ACTIONS.includes(value as Action)

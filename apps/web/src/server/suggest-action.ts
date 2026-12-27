@@ -1,6 +1,6 @@
 import {
   isAction,
-  type Action,
+  type Option,
   type Suggestion,
 } from "@workspace/protocol/suggestion"
 
@@ -15,7 +15,7 @@ const MODEL = "jev-1.16.0"
 const MIN_PROBABILITY = 0.7
 const TIMEOUT_MS = 3000
 
-const OPTIONS: Record<Action | "only_a_message", string> = {
+const OPTIONS: Record<Option, string> = {
   create_document:
     "The writer says that they will write or create a document, notes, a report or a similar text, or wants to do that now.",
   make_list:
@@ -62,6 +62,7 @@ export async function suggestAction(
   text: string,
   key: string
 ): Promise<Suggestion> {
+  const start = performance.now()
   const response = await fetch(API, {
     method: "POST",
     headers: {
@@ -84,7 +85,17 @@ export async function suggestAction(
   })
   if (!response.ok) throw new Error(`Jev answered ${response.status}`)
 
-  const { choice, probabilities } = (await response.json()).answers.action
+  const { model, answers, usage } = await response.json()
+  const { choice, probabilities } = answers.action
   const isLikely = probabilities[choice] >= MIN_PROBABILITY
-  return isAction(choice) && isLikely ? { action: choice } : {}
+  return {
+    action: isAction(choice) && isLikely ? choice : undefined,
+    why: {
+      model,
+      probabilities,
+      minProbability: MIN_PROBABILITY,
+      tokens: usage.input_tokens,
+      ms: Math.round(performance.now() - start),
+    },
+  }
 }

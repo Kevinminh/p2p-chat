@@ -266,6 +266,9 @@ test("DEV mode can move to the right, and stays there", async ({ browser }) => {
 
   await ann.getByRole("button", { name: "Move to the right" }).click()
   await expect.poll(isNextToChat).toBe(true)
+  // The line under the tabs continues the line under the header of the chat.
+  const header = await ann.locator("header").first().boundingBox()
+  expect((await panel.boundingBox())!.y).toBe(header!.y + header!.height)
   await ann.reload()
   await expect(panel).toBeVisible()
   await expect(composer).toBeVisible()
@@ -275,4 +278,7 @@ test("DEV mode can move to the right, and stays there", async ({ browser }) => {
   await ann.setViewportSize({ width: 900, height: 700 })
   await expect.poll(isNextToChat).toBe(false)
   await expect(ann.getByRole("button", { name: /^Move to/ })).toBeHidden()
+  // The panel leaves room for the text field.
+  const sendButton = ann.getByRole("button", { name: "Send" })
+  await expect(sendButton).toBeInViewport({ ratio: 1 })
 })

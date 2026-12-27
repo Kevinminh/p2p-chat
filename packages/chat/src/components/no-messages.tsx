@@ -17,7 +17,8 @@ type Props = {
 
 export function NoMessages({ isAlone, isOnline }: Props) {
   return (
-    <Empty className="p-6">
+    // In a low window this scrolls, so the text field below it stays in view.
+    <Empty className="justify-center-safe overflow-y-auto p-6">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <MessageCircleIcon />

@@ -2,7 +2,7 @@ import { lazy, Suspense, useId, useState } from "react"
 import { PanelBottomIcon, PanelRightIcon, WrenchIcon } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
-import type { Chat } from "../state/chat"
+import type { DevPanelProps } from "./dev-panel"
 
 /** Only downloaded when someone opens it. A failure must not break the chat. */
 const DevPanel = lazy(() =>
@@ -27,7 +27,7 @@ const DOCK_KEY = "chat-dev-tools-dock"
  * the right of it. A narrow window has no room on the right, so there it is always
  * below. They never cover the Send button.
  */
-export function DevTools({ chat }: { chat?: Chat }) {
+export function DevTools(props: DevPanelProps) {
   const [isOpen, setIsOpen] = useState(
     () => localStorage.getItem(OPEN_KEY) === "true"
   )
@@ -66,7 +66,7 @@ export function DevTools({ chat }: { chat?: Chat }) {
           )}
         >
           <Suspense>
-            <DevPanel chat={chat} />
+            <DevPanel {...props} />
           </Suspense>
         </div>
       )}

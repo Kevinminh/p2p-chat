@@ -28,7 +28,7 @@ import { Button } from "@workspace/ui/components/button"
 
 type Look = { Icon: LucideIcon; label: string; note: string }
 
-const LOOKS: Record<Action, Look> = {
+export const LOOKS: Record<Action, Look> = {
   create_document: {
     Icon: FilePlusIcon,
     label: "Create a document",

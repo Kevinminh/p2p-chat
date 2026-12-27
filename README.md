@@ -231,6 +231,9 @@ TypeScript points to the two places that need a text for it.
   call it and each one costs a little.
 - **The chat doesn't need it.** Without a key, or when Jev is slow or down, there are no
   suggestions and everything else works.
+- **DEV mode shows what Jev answers.** Its Jev tab follows the text field: the draft that was
+  checked, the result, the most likely options with their percentages, and how long it took.
+  It also says why there is no suggestion. The log keeps the earlier answers.
 
 It needs `TYPESAFE_API_KEY` for the web server: in `apps/web/.env` on your own computer, or
 as a variable in Coolify. The key stays on the server.
@@ -286,7 +289,7 @@ sends the `id`: everyone empties the text and keeps the row, marked as deleted.
 - **The browser console** shows every event on the data channels, with its type,
   sender and content, and the steps of each WebRTC connection.
 - **DEV mode**, the button in the bottom right corner of the web app, shows the same log
-  on the page. It also shows how each connection is doing: its state, who called, if the
+  on the page. It also shows what Jev answers while you write, and how each connection is doing: its state, who called, if the
   path is direct, the round trip, and how much was sent. It has three switches for a demo: take
   your own tab offline, put it behind a strict firewall, or take the signaling server
   down for everyone, for two minutes at most.

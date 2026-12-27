@@ -1,5 +1,5 @@
 /** Which part of the app something happened in. */
-export type LogSource = "signaling" | "webrtc" | "data channel"
+export type LogSource = "signaling" | "webrtc" | "data channel" | "jev"
 
 export type LogEntry = {
   id: number

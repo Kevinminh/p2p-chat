@@ -96,7 +96,12 @@ function Room(props: ChatRoomProps) {
           )
         )}
       </div>
-      {devTools && <DevTools chat={chat} />}
+      {devTools && (
+        <DevTools
+          chat={chat}
+          hasSuggestions={extras.suggestionsUrl !== undefined}
+        />
+      )}
     </div>
   )
 }
