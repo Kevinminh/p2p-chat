@@ -1,11 +1,15 @@
-import { useEffect, useState } from "react"
+import { lazy, Suspense, useEffect, useState } from "react"
 import { cn } from "@workspace/ui/lib/utils"
-import { ChatPanel } from "./components/chat-panel"
 import { JoinForm } from "./components/join-form"
+import type { ChatExtras } from "./extras"
 import { joinRoom } from "./rtc/room"
 import { createChat, type Chat } from "./state/chat"
 
-export type ChatRoomProps = {
+/** The panel is most of the code, and the join screen doesn't need it. */
+const loadPanel = () => import("./components/chat-panel")
+const ChatPanel = lazy(async () => ({ default: (await loadPanel()).ChatPanel }))
+
+export type ChatRoomProps = ChatExtras & {
   /** Everyone who gives the same name ends up in the same chat. */
   roomName: string
   /** The WebSocket address of the signaling server. */
@@ -21,12 +25,17 @@ export function ChatRoom(props: ChatRoomProps) {
   return <Room key={`${props.signalingUrl} ${props.roomName}`} {...props} />
 }
 
-function Room({ roomName, signalingUrl }: ChatRoomProps) {
+function Room({ roomName, signalingUrl, ...extras }: ChatRoomProps) {
   // The tab remembers who joined, so a refresh goes straight back into the room.
   // Other tabs have their own storage, so they can join with another name.
   const storageKey = `joined:${roomName}`
   const [name, setName] = useState(() => sessionStorage.getItem(storageKey))
   const [chat, setChat] = useState<Chat>()
+
+  // Get the panel while someone types their name, so joining is instant.
+  useEffect(() => {
+    loadPanel().catch(() => {}) // Joining tries again.
+  }, [])
 
   useEffect(() => {
     if (!name) return
@@ -59,7 +68,9 @@ function Room({ roomName, signalingUrl }: ChatRoomProps) {
     >
       {chat ? (
         <div className="flex size-full flex-col overflow-hidden bg-card text-card-foreground sm:max-md:h-196 sm:max-md:max-h-full sm:max-md:w-96 sm:max-md:rounded-[10px] sm:max-md:shadow-lg">
-          <ChatPanel chat={chat} onLeave={leave} />
+          <Suspense>
+            <ChatPanel chat={chat} onLeave={leave} {...extras} />
+          </Suspense>
         </div>
       ) : (
         <JoinForm roomName={roomName} onJoin={join} />

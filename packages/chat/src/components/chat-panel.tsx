@@ -14,8 +14,7 @@ import {
   TabsTrigger,
 } from "@workspace/ui/components/tabs"
 import type { Chat } from "../state/chat"
-import { makeDemoMessages } from "../state/demo-messages"
-import type { Message } from "@workspace/protocol/chat"
+import type { ChatExtras } from "../extras"
 import { Composer } from "./composer"
 import { MessageList } from "./message-list"
 import { NoMessages } from "./no-messages"
@@ -31,30 +30,29 @@ const regionProps = {
   "aria-labelledby": undefined,
 }
 
-const DEMO_COUNT = 10_000
-
 const tabStyle =
   "h-full text-base font-semibold text-foreground data-active:text-primary!"
 
-export type ChatPanelProps = { chat: Chat; onLeave: () => void }
+export type ChatPanelProps = ChatExtras & { chat: Chat; onLeave: () => void }
 
 /**
  * Narrow: the tabs of the mockup. Wide: participants in a sidebar next to the
  * chat. The chat keeps its place in the tree, so resizing the window doesn't
  * lose a half-written message.
  */
-export function ChatPanel({ chat, onLeave }: ChatPanelProps) {
+export function ChatPanel({
+  chat,
+  onLeave,
+  localMessages,
+  menuItems,
+  renderListHeader,
+}: ChatPanelProps) {
   const snapshot = useSyncExternalStore(chat.subscribe, chat.getSnapshot)
-  // These live here and not in the chat, so they can't reach anyone else.
-  const [demoMessages, setDemoMessages] = useState<Message[]>([])
-  const addDemo = () =>
-    setDemoMessages(makeDemoMessages(DEMO_COUNT, Date.now()))
-
   const [tab, setTab] = useState("chat")
   const isWide = useIsWide()
   const people = [chat.me, ...snapshot.others]
   const isEmpty =
-    demoMessages.length === 0 &&
+    !localMessages?.length &&
     snapshot.notices.length === 0 &&
     Object.keys(snapshot.messages).length === 0
   const participants = `Participants (${people.length})`
@@ -128,15 +126,15 @@ export function ChatPanel({ chat, onLeave }: ChatPanelProps) {
             <MessageList
               state={snapshot}
               chat={chat}
-              demoMessages={demoMessages}
-              onRemoveDemo={() => setDemoMessages([])}
+              localMessages={localMessages}
+              renderHeader={renderListHeader}
             />
           )}
           <TypingLine people={snapshot.typing} />
           <Composer
             onSend={chat.send}
             onTyping={chat.typing}
-            onAddDemo={addDemo}
+            menuItems={menuItems}
           />
         </TabsContent>
       </Tabs>

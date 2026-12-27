@@ -7,6 +7,7 @@ import {
   InputGroupTextarea,
 } from "@workspace/ui/components/input-group"
 import { MAX_TEXT } from "@workspace/protocol/chat"
+import type { MenuItem } from "../extras"
 import { EmojiPicker } from "./emoji-picker"
 import { SendIcon } from "./icons"
 import { isSubmitKey } from "./is-submit-key"
@@ -15,10 +16,10 @@ import { MoreMenu } from "./more-menu"
 type Props = {
   onSend: (text: string) => void
   onTyping: () => void
-  onAddDemo: () => void
+  menuItems?: MenuItem[]
 }
 
-export function Composer({ onSend, onTyping, onAddDemo }: Props) {
+export function Composer({ onSend, onTyping, menuItems }: Props) {
   const [draft, setDraft] = useState("")
   const input = useRef<HTMLTextAreaElement>(null)
   const canSend = draft.trim() !== ""
@@ -61,7 +62,7 @@ export function Composer({ onSend, onTyping, onAddDemo }: Props) {
           }}
         />
         <InputGroupAddon align="block-end">
-          <MoreMenu onAddDemo={onAddDemo} />
+          {menuItems && <MoreMenu items={menuItems} />}
           <EmojiPicker onPick={insert} returnFocusTo={input} />
           <InputGroupText className="ml-auto text-xs font-normal max-lg:hidden">
             Enter to send, Shift + Enter for a new line

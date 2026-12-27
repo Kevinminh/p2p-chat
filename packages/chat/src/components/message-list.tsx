@@ -9,10 +9,14 @@ import {
 } from "@workspace/ui/components/message-scroller"
 import { cn } from "@workspace/ui/lib/utils"
 import type { Chat } from "../state/chat"
-import type { Message } from "@workspace/protocol/chat"
-import { timeline, type ChatState, type TimelineItem } from "../state/state"
+import type { ChatExtras } from "../extras"
+import {
+  messageItem,
+  timeline,
+  type ChatState,
+  type TimelineItem,
+} from "../state/state"
 import { DeleteDialog } from "./delete-dialog"
-import { DemoBar } from "./demo-bar"
 import { MessageRow } from "./message-row"
 import { NoticeRow } from "./notice-row"
 import { NEAR_END, useStayAtEndOnResize } from "./use-stay-at-end-on-resize"
@@ -20,8 +24,8 @@ import { NEAR_END, useStayAtEndOnResize } from "./use-stay-at-end-on-resize"
 type Props = {
   state: ChatState
   chat: Chat
-  demoMessages: Message[]
-  onRemoveDemo: () => void
+  localMessages: ChatExtras["localMessages"]
+  renderHeader: ChatExtras["renderListHeader"]
 }
 
 /**
@@ -32,20 +36,27 @@ type Props = {
 export function MessageList({
   state,
   chat,
-  demoMessages,
-  onRemoveDemo,
+  localMessages,
+  renderHeader,
 }: Props) {
-  const { messages, notices, clock } = state
-  const items = useMemo(() => {
-    const demo = Object.fromEntries(demoMessages.map((m) => [m.id, m]))
-    return timeline({ messages: { ...demo, ...messages }, notices, clock })
-  }, [demoMessages, messages, notices, clock])
+  const { messages, notices } = state
+  const localItems = useMemo(
+    (): TimelineItem[] => (localMessages ?? []).map(messageItem),
+    [localMessages]
+  )
+  const items = useMemo(
+    () => localItems.concat(timeline({ messages, notices })),
+    [localItems, messages, notices]
+  )
 
   const [editing, setEditing] = useState<string>()
   const [deleting, setDeleting] = useState<string>()
   const stopEditing = useCallback(() => setEditing(undefined), [])
   const closeDialog = useCallback(() => setDeleting(undefined), [])
-  const editingIndex = items.findIndex((item) => item.id === editing)
+  // Every scroll step renders this, so only search when there is a reason to.
+  const editingIndex = editing
+    ? items.findIndex((item) => item.id === editing)
+    : -1
 
   const viewport = useRef<HTMLDivElement>(null)
   const virtualizer = useVirtualizer({
@@ -77,19 +88,13 @@ export function MessageList({
       : undefined
   useLayoutEffect(() => {
     virtualizer.scrollToEnd()
-  }, [virtualizer, myLast, demoMessages])
+  }, [virtualizer, myLast, localMessages])
 
   const onScroll = useStayAtEndOnResize(viewport, virtualizer)
 
   return (
     <MessageScrollerProvider>
-      {demoMessages.length > 0 && (
-        <DemoBar
-          drawn={rows.length}
-          total={items.length}
-          onRemove={onRemoveDemo}
-        />
-      )}
+      {renderHeader?.({ drawn: rows.length, total: items.length })}
       <MessageScroller className="mt-3.5 flex-1 md:mt-0">
         <MessageScrollerViewport
           ref={viewport}

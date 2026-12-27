@@ -1,4 +1,4 @@
-import type { Message } from "@workspace/protocol/chat"
+import type { Message } from "@workspace/chat"
 
 const PEOPLE = [
   "Marcus Vetrovs",

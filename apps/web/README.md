@@ -33,6 +33,7 @@ HTTPS needs an address that starts with `wss://`.
 | Where                  | What                                              |
 | ---------------------- | ------------------------------------------------- |
 | `src/routes/index.tsx` | The page: picks the room and the signaling server |
+| `src/demo`             | The 10,000 demo messages                          |
 | `src/styles.css`       | Imports the styles of the two packages            |
 | `e2e/chat.spec.ts`     | Browser tests of the whole chat, with real WebRTC |
 

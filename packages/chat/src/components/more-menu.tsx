@@ -1,4 +1,4 @@
-import { ListPlusIcon, PlusIcon } from "lucide-react"
+import { PlusIcon } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,8 +7,9 @@ import {
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
 import { InputGroupButton } from "@workspace/ui/components/input-group"
+import type { MenuItem } from "../extras"
 
-export function MoreMenu({ onAddDemo }: { onAddDemo: () => void }) {
+export function MoreMenu({ items }: { items: MenuItem[] }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -18,10 +19,12 @@ export function MoreMenu({ onAddDemo }: { onAddDemo: () => void }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" className="w-64">
         <DropdownMenuGroup>
-          <DropdownMenuItem onClick={onAddDemo}>
-            <ListPlusIcon />
-            Add 10,000 demo messages
-          </DropdownMenuItem>
+          {items.map(({ label, icon, onClick }) => (
+            <DropdownMenuItem key={label} onClick={onClick}>
+              {icon}
+              {label}
+            </DropdownMenuItem>
+          ))}
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>

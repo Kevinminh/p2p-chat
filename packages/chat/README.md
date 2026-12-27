@@ -38,6 +38,16 @@ export const Page = () => (
 | `roomName`     | Everyone who gives the same name ends up in the same chat |
 | `signalingUrl` | The WebSocket address of the signaling server             |
 
+You can also add things of your own. All three are optional:
+
+| Prop               | Meaning                                                                 |
+| ------------------ | ----------------------------------------------------------------------- |
+| `menuItems`        | Items for the menu of the plus button. Without them, there is no button |
+| `localMessages`    | Messages before the chat, which only this window shows                  |
+| `renderListHeader` | Something above the messages. It gets the number of rows                |
+
+`apps/web/src/demo` uses them to fill the chat with 10,000 messages.
+
 - It fills the element around it, so give that element a height.
 - It only works in a browser. Turn server rendering off for that page.
 - The layout follows the width of the window, not of the element around it.
@@ -45,6 +55,9 @@ export const Page = () => (
   same room.
 - `styles.css` sets the colors for the whole app. Set the same variables after it to use
   your own.
+
+The panel is loaded separately, while the join screen is open, so that screen appears
+sooner.
 
 ## Build your own version
 
@@ -70,6 +83,7 @@ In React, read the state with
 
 | Where                | What                                            |
 | -------------------- | ----------------------------------------------- |
+| `src/extras.ts`      | What an app can add                             |
 | `src/chat-room.tsx`  | The join screen, then the chat                  |
 | `src/state/state.ts` | The chat rules, as pure functions               |
 | `src/state/chat.ts`  | Ties the rules to the connections               |

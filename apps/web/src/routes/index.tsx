@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { ChatRoom } from "@workspace/chat"
+import { useDemo } from "@/demo/use-demo"
 
 const DEFAULT_ROOM = "Status meeting standup"
 
@@ -13,10 +14,11 @@ export const Route = createFileRoute("/")({
 
 function App() {
   const { room = DEFAULT_ROOM } = Route.useSearch()
+  const demo = useDemo()
 
   return (
     <main className="h-dvh">
-      <ChatRoom roomName={room} signalingUrl={signalingUrl()} />
+      <ChatRoom roomName={room} signalingUrl={signalingUrl()} {...demo} />
     </main>
   )
 }

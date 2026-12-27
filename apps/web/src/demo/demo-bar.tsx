@@ -1,15 +1,11 @@
 import { XIcon } from "lucide-react"
+import type { RowCount } from "@workspace/chat"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 
 const format = new Intl.NumberFormat("en-GB")
 
-type Props = {
-  /** Rows that are in the page right now. */
-  drawn: number
-  total: number
-  onRemove: () => void
-}
+type Props = RowCount & { onRemove: () => void }
 
 export function DemoBar({ drawn, total, onRemove }: Props) {
   return (

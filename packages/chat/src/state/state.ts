@@ -79,11 +79,19 @@ export const addNotice = (
   notices: [...state.notices, { ...notice, clock: state.clock }],
 })
 
+export const messageItem = (message: Message) => ({
+  kind: "message" as const,
+  id: message.id,
+  message,
+})
+
 /** Messages and notices together, in the order to show them. */
-export function timeline(state: ChatState): TimelineItem[] {
+export function timeline(
+  state: Pick<ChatState, "messages" | "notices">
+): TimelineItem[] {
   const messages = Object.values(state.messages)
     .sort((a, b) => a.clock - b.clock || (a.id < b.id ? -1 : 1))
-    .map((message) => ({ kind: "message" as const, id: message.id, message }))
+    .map(messageItem)
 
   const items: TimelineItem[] = []
   let next = 0

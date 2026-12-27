@@ -1,0 +1,20 @@
+import type { ReactNode } from "react"
+import type { Message } from "@workspace/protocol/chat"
+
+/** What an app can add to the chat. */
+export type ChatExtras = {
+  /**
+   * Shown before the messages of the chat, sorted by the app. They stay in this
+   * window: nobody else ever gets them. Keep the same array between renders.
+   */
+  localMessages?: Message[]
+  /** For the menu of the plus button. Without them, there is no button. */
+  menuItems?: MenuItem[]
+  /** Shown above the messages. */
+  renderListHeader?: (rows: RowCount) => ReactNode
+}
+
+export type MenuItem = { label: string; icon?: ReactNode; onClick: () => void }
+
+/** `drawn` rows are in the page right now. The others are only in memory. */
+export type RowCount = { drawn: number; total: number }

@@ -21,6 +21,7 @@
     "@tanstack/react-start": "latest",
     "@workspace/chat": "workspace:*",
     "@workspace/ui": "workspace:*",
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "srvx": "^1.0.11",
