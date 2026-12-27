@@ -58,19 +58,44 @@ Ann ═══════════════ WebRTC data channel ═══�
 3. Both sides exchange the network addresses they can be reached on.
 4. The data channel opens, and both send the messages they already have.
 
-| Where                        | Responsibility                                                    |
-| ---------------------------- | ----------------------------------------------------------------- |
-| `apps/signaling`             | Rooms, and passing on connection setup                            |
-| `packages/protocol`          | Every message type, and checking what comes in. Used by both apps |
-| `apps/web/src/chat/state.ts` | The chat rules, as pure functions                                 |
-| `apps/web/src/rtc/room.ts`   | WebRTC and the WebSocket. Knows nothing of chat                   |
-| `apps/web/src/chat/chat.ts`  | Ties the rules to the connections                                 |
-| `apps/web/src/components`    | The panel                                                         |
-| `packages/ui`                | Shared shadcn/ui components                                       |
+| Where                              | Responsibility                                   |
+| ---------------------------------- | ------------------------------------------------ |
+| `apps/web`                         | A thin app: one page that shows the chat         |
+| `apps/signaling`                   | Rooms, and passing on connection setup           |
+| `packages/chat`                    | The complete chat, ready to use in any React app |
+| `packages/chat/src/state/state.ts` | The chat rules, as pure functions                |
+| `packages/chat/src/rtc/room.ts`    | WebRTC and the WebSocket. Knows nothing of chat  |
+| `packages/chat/src/state/chat.ts`  | Ties the rules to the connections                |
+| `packages/chat/src/components`     | The panel                                        |
+| `packages/protocol`                | Every message type, and checking what comes in   |
+| `packages/ui`                      | Shared shadcn/ui components                      |
 
 `packages/protocol` has one file for each subject: `room.ts` (people, joining),
 `signaling.ts` (connection setup) and `chat.ts` (what browsers send each other). A
 change there is a type error in every app that has to follow.
+
+## Use the chat in another app
+
+Add `@workspace/chat` and `@workspace/ui` to a React app in this repository that
+uses Tailwind 4, and import both stylesheets:
+
+```css
+@import "@workspace/ui/globals.css";
+@import "@workspace/chat/styles.css";
+```
+
+```tsx
+import { ChatRoom } from "@workspace/chat"
+
+;<ChatRoom roomName="Standup" signalingUrl="ws://localhost:8787" />
+```
+
+- It fills the element around it, so give that element a height.
+- It only works in a browser. Turn server rendering off for that page.
+- The layout follows the width of the window, not of the element around it.
+- `styles.css` also sets the colors of the design for the whole app. Set the same
+  variables after it to use your own.
+- For your own join screen, use `createChat`, `joinRoom` and `ChatPanel`.
 
 ## Layout
 
@@ -117,6 +142,21 @@ The server log can't show who typed or sent what, because messages never pass
 through a server. Network addresses are left out of it on purpose.
 
 ## Tests
+
+Run these in the root folder, after `pnpm install`:
+
+```bash
+pnpm test                                             # unit and integration tests
+pnpm --filter web test:e2e                            # browser tests
+pnpm --filter web test:e2e --headed --workers=1       # the same, in visible windows
+pnpm --filter web test:e2e --ui                       # step through them one by one
+```
+
+The browser tests use the Google Chrome on your computer, so there is no browser to
+download. They start the web app and the signaling server themselves, or use the
+ones that already run on ports 3000 and 8787.
+
+What they cover:
 
 - **Message checks** (`packages/protocol`) and **chat rules** (`state.test.ts`): pure
   functions, no setup.
