@@ -1,5 +1,5 @@
 import { memo } from "react"
-import { PencilIcon, Trash2Icon } from "lucide-react"
+import { CheckIcon, ClockIcon, PencilIcon, Trash2Icon } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import {
   Message,
@@ -15,6 +15,10 @@ import { formatTime, Time } from "./time"
 type Props = {
   message: ChatMessage
   isMine: boolean
+  /** Is there an open connection to the author right now? */
+  isConnected: boolean
+  /** Did our message arrive? Only for our own messages. */
+  delivery?: string
   /** It comes right after another message from the same person. */
   isFollowUp: boolean
   isEditing: boolean
@@ -28,6 +32,8 @@ type Props = {
 export const MessageRow = memo(function Row({
   message,
   isMine,
+  isConnected,
+  delivery,
   isFollowUp,
   isEditing,
   onStartEdit,
@@ -54,8 +60,8 @@ export const MessageRow = memo(function Row({
       {isFollowUp ? (
         <div className="hidden w-8 shrink-0 md:block" />
       ) : (
-        <MessageAvatar className="hidden self-start md:flex md:pt-0.5">
-          <PersonAvatar name={author.name} />
+        <MessageAvatar className="hidden self-start overflow-visible bg-transparent md:mt-0.5 md:flex">
+          <PersonAvatar name={author.name} isConnected={isConnected} />
         </MessageAvatar>
       )}
 
@@ -64,6 +70,9 @@ export const MessageRow = memo(function Row({
           <header className="flex items-center gap-1">
             <h2 title={author.name} className="mr-auto truncate font-semibold">
               {firstName(author.name)}
+              {!isConnected && (
+                <span className="sr-only"> (not connected)</span>
+              )}
             </h2>
             {actions}
             <Time at={sentAt} />
@@ -94,6 +103,7 @@ export const MessageRow = memo(function Row({
                     (edited)
                   </span>
                 )}
+                {delivery && <Delivery text={delivery} />}
               </p>
             )}
             {isFollowUp && actions}
@@ -103,6 +113,21 @@ export const MessageRow = memo(function Row({
     </Message>
   )
 })
+
+/** Quiet when all is well: a check mark. Otherwise it says what is missing. */
+function Delivery({ text }: { text: string }) {
+  const isDone = text === "Delivered"
+  const Icon = isDone ? CheckIcon : ClockIcon
+  return (
+    <span
+      title={text}
+      className="ml-1.5 inline-flex items-center gap-1 align-middle text-xs whitespace-nowrap text-muted-foreground select-none"
+    >
+      <Icon aria-hidden className="size-3.5" />
+      <span className={isDone ? "sr-only" : undefined}>{text}</span>
+    </span>
+  )
+}
 
 /** Visible on hover and keyboard focus, and always on a touch screen. */
 function MessageActions({

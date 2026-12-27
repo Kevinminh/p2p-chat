@@ -51,6 +51,8 @@ export function ChatPanel({
   const [tab, setTab] = useState("chat")
   const isWide = useIsWide()
   const people = [chat.me, ...snapshot.others]
+  // Without the server, we can still be connected to the others.
+  const isConnected = snapshot.online || snapshot.others.length > 0
   const isEmpty =
     !localMessages?.length &&
     snapshot.notices.length === 0 &&
@@ -96,7 +98,11 @@ export function ChatPanel({
             <h2 className="px-5 text-sm font-semibold text-muted-foreground">
               {participants}
             </h2>
-            <ParticipantList people={people} me={chat.me} />
+            <ParticipantList
+              people={people}
+              me={chat.me}
+              isConnected={isConnected}
+            />
           </aside>
         ) : (
           <TabsList className="mx-3.5 h-12! w-auto shrink-0 p-1">
@@ -110,7 +116,11 @@ export function ChatPanel({
         )}
 
         <TabsContent value="participants" className="flex min-h-0 flex-col">
-          <ParticipantList people={people} me={chat.me} />
+          <ParticipantList
+            people={people}
+            me={chat.me}
+            isConnected={isConnected}
+          />
         </TabsContent>
 
         {/* Stays mounted, so a half-written message survives a tab switch. */}
@@ -127,7 +137,8 @@ export function ChatPanel({
             />
           ) : (
             <MessageList
-              state={snapshot}
+              snapshot={snapshot}
+              isConnected={isConnected}
               chat={chat}
               localMessages={localMessages}
               renderHeader={renderListHeader}

@@ -8,12 +8,12 @@ import {
   MessageScrollerViewport,
 } from "@workspace/ui/components/message-scroller"
 import { cn } from "@workspace/ui/lib/utils"
-import type { Chat } from "../state/chat"
+import type { Chat, ChatSnapshot } from "../state/chat"
 import type { ChatExtras } from "../extras"
 import {
+  describeDelivery,
   messageItem,
   timeline,
-  type ChatState,
   type TimelineItem,
 } from "../state/state"
 import { DeleteDialog } from "./delete-dialog"
@@ -22,7 +22,9 @@ import { NoticeRow } from "./notice-row"
 import { NEAR_END, useStayAtEndOnResize } from "./use-stay-at-end-on-resize"
 
 type Props = {
-  state: ChatState
+  snapshot: ChatSnapshot
+  /** Are we connected ourselves? */
+  isConnected: boolean
   chat: Chat
   localMessages: ChatExtras["localMessages"]
   renderHeader: ChatExtras["renderListHeader"]
@@ -34,12 +36,18 @@ type Props = {
  * draw, where they go, and when to follow new messages.
  */
 export function MessageList({
-  state,
+  snapshot,
+  isConnected,
   chat,
   localMessages,
   renderHeader,
 }: Props) {
-  const { messages, notices } = state
+  const { messages, notices, others } = snapshot
+  const connected = useMemo(() => {
+    const ids = new Set(others.map((person) => person.id))
+    if (isConnected) ids.add(chat.me.id)
+    return ids
+  }, [others, isConnected, chat])
   const localItems = useMemo(
     (): TimelineItem[] => (localMessages ?? []).map(messageItem),
     [localMessages]
@@ -111,6 +119,8 @@ export function MessageList({
               {rows.map(({ key, index, start }) => {
                 const item = items[index]
                 const isFollowUp = followsUp(item, items[index - 1])
+                const author =
+                  item.kind === "message" ? item.message.author.id : undefined
                 return (
                   <div
                     key={key}
@@ -128,7 +138,13 @@ export function MessageList({
                       <MessageRow
                         message={item.message}
                         isFollowUp={isFollowUp}
-                        isMine={item.message.author.id === chat.me.id}
+                        isMine={author === chat.me.id}
+                        isConnected={connected.has(item.message.author.id)}
+                        delivery={
+                          author === chat.me.id
+                            ? describeDelivery(snapshot, others, item.message)
+                            : undefined
+                        }
                         isEditing={item.id === editing}
                         onStartEdit={setEditing}
                         onStopEdit={stopEditing}

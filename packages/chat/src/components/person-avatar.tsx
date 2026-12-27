@@ -1,11 +1,21 @@
 import type * as React from "react"
-import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
+import {
+  Avatar,
+  AvatarBadge,
+  AvatarFallback,
+} from "@workspace/ui/components/avatar"
+import { cn } from "@workspace/ui/lib/utils"
 
 /** Someone's initials, in a color that is always the same for their name. */
 export function PersonAvatar({
   name,
+  isConnected,
   ...props
-}: { name: string } & React.ComponentProps<typeof Avatar>) {
+}: {
+  name: string
+  /** Shows a green or a gray dot. Say the same in words next to the avatar. */
+  isConnected?: boolean
+} & React.ComponentProps<typeof Avatar>) {
   const hue = hueOf(name)
   return (
     <Avatar aria-hidden {...props}>
@@ -18,6 +28,14 @@ export function PersonAvatar({
       >
         {initialsOf(name)}
       </AvatarFallback>
+      {isConnected !== undefined && (
+        <AvatarBadge
+          className={cn(
+            "ring-card",
+            isConnected ? "bg-good" : "bg-muted-foreground"
+          )}
+        />
+      )}
     </Avatar>
   )
 }

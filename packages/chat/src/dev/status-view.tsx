@@ -14,10 +14,13 @@ import { StateLabel } from "./state-label"
 
 /** Does everything work? The connection to each person has its own tab. */
 export function StatusView({ chat, info }: { chat: Chat; info?: RoomInfo }) {
-  const { online, isDemoOutage, messages, clock } = useSyncExternalStore(
-    chat.subscribe,
-    chat.getSnapshot
-  )
+  const { online, isDemoOutage, isOffline, messages, clock } =
+    useSyncExternalStore(chat.subscribe, chat.getSnapshot)
+  const serverState = online
+    ? "Connected"
+    : isDemoOutage
+      ? "Down for a demo"
+      : "Not connected"
   const all = Object.values(messages)
   const deleted = all.filter((message) => message.deleted).length
 
@@ -25,13 +28,7 @@ export function StatusView({ chat, info }: { chat: Chat; info?: RoomInfo }) {
     <div className="flex flex-col gap-4 p-4">
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <Tile title="Signaling server" note="Introduces people to each other">
-          <StateLabel tone={online ? "good" : "bad"}>
-            {online
-              ? "Connected"
-              : isDemoOutage
-                ? "Down for a demo"
-                : "Not connected"}
-          </StateLabel>
+          <StateLabel tone={online ? "good" : "bad"}>{serverState}</StateLabel>
         </Tile>
         <PeopleTile links={info?.links ?? []} />
         <MeshTile links={info?.links ?? []} />
@@ -43,7 +40,21 @@ export function StatusView({ chat, info }: { chat: Chat; info?: RoomInfo }) {
           )}
         </Tile>
       </div>
-      <OutageSwitch isOn={isDemoOutage} onChange={chat.setOutage} />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <DemoSwitch
+          label="Take this tab offline"
+          note="As if you lose your Wi-Fi. Write something, and the others get it when you are back."
+          isOn={isOffline}
+          onChange={chat.setOffline}
+        />
+        <DemoSwitch
+          label="Take the signaling server down"
+          note="For everyone on this site, for two minutes at most. Newcomers can't join, but people who are connected can keep chatting."
+          isOn={isDemoOutage}
+          onChange={chat.setOutage}
+          disabled={isOffline}
+        />
+      </div>
       <Facts
         facts={{
           Room: chat.roomName,
@@ -58,24 +69,29 @@ export function StatusView({ chat, info }: { chat: Chat; info?: RoomInfo }) {
   )
 }
 
-type OutageSwitchProps = { isOn: boolean; onChange: (isOn: boolean) => void }
+type DemoSwitchProps = {
+  label: string
+  note: string
+  isOn: boolean
+  onChange: (isOn: boolean) => void
+  disabled?: boolean
+}
 
-function OutageSwitch({ isOn, onChange }: OutageSwitchProps) {
+function DemoSwitch(props: DemoSwitchProps) {
+  const { label, note, isOn, onChange, disabled } = props
   const id = useId()
   return (
-    <Field orientation="horizontal">
+    <Field orientation="horizontal" data-disabled={disabled}>
       <Switch
         id={id}
         aria-describedby={`${id}-note`}
         checked={isOn}
         onCheckedChange={(checked) => onChange(checked)}
+        disabled={disabled}
       />
       <FieldContent>
-        <FieldLabel htmlFor={id}>Take the signaling server down</FieldLabel>
-        <FieldDescription id={`${id}-note`}>
-          For everyone on this site, for two minutes at most. Newcomers
-          can&apos;t join, but people who are connected can keep chatting.
-        </FieldDescription>
+        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        <FieldDescription id={`${id}-note`}>{note}</FieldDescription>
       </FieldContent>
     </Field>
   )

@@ -25,6 +25,8 @@ export type Room = {
   leave: () => void
   /** For a demo: takes the signaling server down for everyone, or back up. */
   setOutage: (isOn: boolean) => void
+  /** For a demo: cuts all connections of this tab, or makes them again. */
+  setOffline: (isOffline: boolean) => void
   /** How every connection is doing right now, for the dev panel. */
   inspect: () => Promise<RoomInfo>
 }
@@ -89,6 +91,22 @@ export const joinRoom =
         control.send(JSON.stringify(message))
         control.close()
       }
+    }
+
+    /** A page can't turn off the Wi-Fi, so this closes what goes through it. */
+    function setOffline(isOffline: boolean) {
+      log("webrtc", isOffline ? "this tab is offline" : "this tab is back")
+      if (!isOffline) return connectToServer()
+      disconnectFromServer()
+      onOnline(false, false)
+      for (const link of links.values()) close(link)
+    }
+
+    function disconnectFromServer() {
+      clearTimeout(retry)
+      // The old socket may not report anything or reconnect anymore.
+      socket.onmessage = socket.onclose = null
+      socket.close()
     }
 
     function tell(message: ToServer) {
@@ -221,9 +239,7 @@ export const joinRoom =
 
     function leave() {
       window.removeEventListener("pagehide", leave)
-      clearTimeout(retry)
-      socket.onclose = null
-      socket.close()
+      disconnectFromServer()
       for (const link of links.values()) {
         clearTimeout(link.retry)
         link.pc.close()
@@ -243,6 +259,7 @@ export const joinRoom =
       },
       leave,
       setOutage,
+      setOffline,
       async inspect() {
         const { OPEN, CONNECTING } = WebSocket
         const state =

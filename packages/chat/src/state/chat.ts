@@ -8,13 +8,21 @@ import {
   MAX_TEXT,
   type ChatEvent,
 } from "@workspace/protocol/chat"
-import { addNotice, applyEvent, emptyChat, type ChatState } from "./state"
+import {
+  addNotice,
+  applyEvent,
+  emptyChat,
+  receiptFor,
+  type ChatState,
+} from "./state"
 
 export type ChatSnapshot = ChatState & {
   /** Is there a connection to the signaling server? */
   online: boolean
   /** Is the signaling server down for a demo? */
   isDemoOutage: boolean
+  /** Did DEV mode cut all connections of this tab? */
+  isOffline: boolean
   /** The people we have an open channel to. We are not in this list. */
   others: Peer[]
   /** The others who are writing something right now. */
@@ -43,6 +51,7 @@ export function createChat(name: string, roomName: string, joinRoom: JoinRoom) {
     ...emptyChat,
     online: false,
     isDemoOutage: false,
+    isOffline: false,
     others: [],
     typing: [],
   }
@@ -77,6 +86,10 @@ export function createChat(name: string, roomName: string, joinRoom: JoinRoom) {
       if (event.type === "typing") return startTyping(peer)
       if (event.type === "message") stopTyping(peer)
       update(applyEvent(snapshot, peer, event))
+
+      const received = receiptFor(snapshot, peer, event)
+      if (received.length > 0)
+        sendTo(peer, { type: "receipt", messages: received })
     },
   })
 
@@ -88,6 +101,11 @@ export function createChat(name: string, roomName: string, joinRoom: JoinRoom) {
   const broadcast = (event: ChatEvent) => {
     logEvent("sent to", "everyone", event)
     room.send(encode(event))
+  }
+
+  const sendTo = (peer: Peer, event: ChatEvent) => {
+    logEvent("sent to", peer.name, event)
+    room.send(encode(event), peer.id)
   }
 
   const typingTimers = new Map<string, ReturnType<typeof setTimeout>>()
@@ -110,9 +128,7 @@ export function createChat(name: string, roomName: string, joinRoom: JoinRoom) {
     const messages = Object.values(snapshot.messages)
     for (let i = 0; i < messages.length; i += HISTORY_PART) {
       const part = messages.slice(i, i + HISTORY_PART)
-      const event: ChatEvent = { type: "history", messages: part }
-      logEvent("sent to", peer.name, event)
-      room.send(encode(event), peer.id)
+      sendTo(peer, { type: "history", messages: part })
     }
   }
 
@@ -148,6 +164,12 @@ export function createChat(name: string, roomName: string, joinRoom: JoinRoom) {
     inspect: room.inspect,
     /** Takes the signaling server down for everyone, or back up. */
     setOutage: room.setOutage,
+    /** As if this tab loses its network. You keep your id and the messages. */
+    setOffline(isOffline: boolean) {
+      if (isOffline === snapshot.isOffline) return
+      update({ isOffline })
+      room.setOffline(isOffline)
+    },
     leave() {
       for (const timer of typingTimers.values()) clearTimeout(timer)
       room.leave()

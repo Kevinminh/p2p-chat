@@ -143,7 +143,7 @@ test("10,000 demo messages stay fast, and stay in one window", async ({
   // Your own message takes you back to the end too.
   await messages(ann).evaluate((element) => element.scrollTo(0, 0))
   await send(ann, "Hi Bob")
-  await expect(ann.getByText("Hi Bob", { exact: true })).toBeInViewport()
+  await expect(messages(ann).getByText(/^Hi Bob/)).toBeInViewport()
   await expect(ann.getByText("Hi Ann", { exact: true })).toBeInViewport()
 
   // Bob, and people who join later, only get the real messages.
@@ -194,4 +194,36 @@ test("dev mode shows the connections and the log, but no addresses", async ({
   await ann.reload()
   await expect(tools.getByRole("button", { name: "DEV mode" })).toBeVisible()
   await expect(tools.getByRole("tab", { name: /^Log/ })).toBeHidden()
+})
+
+test("messages written offline arrive when the tab is back", async ({
+  browser,
+}) => {
+  const room = crypto.randomUUID()
+  const ann = await join(browser, room, "Ann")
+  const bob = await join(browser, room, "Bob")
+  await isWith(ann, 2)
+  await ann.getByRole("button", { name: "DEV mode" }).click()
+  const offline = ann.getByRole("switch", { name: "Take this tab offline" })
+  await offline.click()
+  await isWith(ann, 1)
+  await isWith(bob, 1)
+
+  const written = [1, 2, 3, 4, 5].map((n) => `Offline message ${n}`)
+  for (const text of written) await send(ann, text)
+  await send(bob, "Where is Ann?")
+  // Longer than the app normally waits before it connects again.
+  await ann.waitForTimeout(3000)
+  await isWith(ann, 1)
+  await expect(messages(bob).getByText("Offline message")).toHaveCount(0)
+  const waiting = messages(ann).getByText("Not delivered yet")
+  await expect(waiting).toHaveCount(5)
+
+  await offline.click()
+  await isWith(ann, 2)
+  await expect(messages(bob).getByText("Offline message")).toHaveText(written)
+  await expect(waiting).toHaveCount(0)
+  await expect(messages(ann).getByText("Delivered")).toHaveCount(5)
+  await expect(messages(ann).getByText("Where is Ann?")).toHaveCount(1)
+  await expect(messages(bob).getByText("Ann is back")).toBeVisible()
 })

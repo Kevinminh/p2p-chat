@@ -8,6 +8,8 @@ import { z } from "zod"
  *   delete   the message is gone. A delete always wins over an edit.
  *   history  every message the sender knows, in parts. Sent once, first thing
  *            when a channel opens.
+ *   receipt  "I have these messages of yours, with this `rev`". The answer to a
+ *            message, an edit or a history, only to the person who wrote them.
  *   typing   the sender is writing something. Repeated while they go on, and
  *            never stored.
  *
@@ -43,6 +45,10 @@ const eventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("edit"), id: z.string(), text, rev: count }),
   z.object({ type: z.literal("delete"), id: z.string() }),
   z.object({ type: z.literal("history"), messages: z.array(messageSchema) }),
+  z.object({
+    type: z.literal("receipt"),
+    messages: z.array(z.object({ id: z.string(), rev: count })),
+  }),
   z.object({ type: z.literal("typing") }),
 ])
 

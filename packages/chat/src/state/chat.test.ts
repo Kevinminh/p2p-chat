@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest"
 import type { JoinRoom } from "../rtc/room"
 import { createChat, type Chat } from "./chat"
-import { timeline } from "./state"
+import { describeDelivery, timeline } from "./state"
 
 type Options = Parameters<JoinRoom>[0]
 
@@ -24,6 +24,7 @@ function setup() {
           for (const other of members) other.onLeave(me.me)
         },
         setOutage() {},
+        setOffline() {},
         inspect: () => Promise.reject(new Error("not in this test")),
       }
     })
@@ -38,12 +39,15 @@ function setup() {
   }
 
   /** The connection between two people breaks, and the caller repairs it. */
-  const drop = (caller: Chat, callee: Chat) => {
+  const drop = (caller: Chat, callee: Chat, meanwhile = () => {}) => {
     const [a, b] = [caller, callee].map((chat) =>
       members.find((member) => member.me === chat.me)!
     )
     a.onLeave(b.me)
     b.onLeave(a.me)
+    members.splice(members.indexOf(a), 1)
+    meanwhile()
+    members.push(a)
     a.onJoin(b.me, true)
     b.onJoin(a.me, false)
   }
@@ -59,6 +63,12 @@ const screen = (chat: Chat) =>
     if (deleted) return `${author.name}: deleted`
     return `${author.name}: ${text}${rev ? " (edited)" : ""}`
   })
+
+const delivery = (chat: Chat) => {
+  const snapshot = chat.getSnapshot()
+  const message = snapshot.messages[lastId(chat)]
+  return describeDelivery(snapshot, snapshot.others, message)
+}
 
 const lastId = (chat: Chat) =>
   timeline(chat.getSnapshot()).findLast((item) => item.kind === "message")!.id
@@ -147,4 +157,35 @@ test("typing shows for the others, and ends by itself or with the message", () =
   ann.send("done")
   expect(bob.getSnapshot().typing).toEqual([])
   vi.useRealTimers()
+})
+
+test("a message is delivered when the others confirm it", () => {
+  const { join } = setup()
+  const ann = join("Ann")
+  ann.send("hello?")
+  expect(delivery(ann)).toBe("Not delivered yet")
+
+  const bob = join("Bob")
+  expect(delivery(ann)).toBe("Delivered")
+  join("Cat")
+  ann.edit(lastId(ann), "hello!")
+  expect(delivery(ann)).toBe("Delivered")
+  bob.leave()
+  expect(delivery(ann)).toBe("Delivered")
+})
+
+test("what you write or edit offline is delivered when you are back", () => {
+  const { join, drop } = setup()
+  const [ann, bob] = [join("Ann"), join("Bob")]
+  ann.send("before")
+  const before = lastId(ann)
+  drop(ann, bob, () => {
+    ann.edit(before, "changed")
+    expect(delivery(ann)).toBe("Not delivered yet")
+    ann.send("offline")
+    expect(delivery(ann)).toBe("Not delivered yet")
+  })
+  expect(delivery(ann)).toBe("Delivered")
+  expect(screen(bob)).toContain("Ann: changed (edited)")
+  expect(screen(bob)).toContain("Ann: offline")
 })

@@ -13,13 +13,20 @@ export type ChatState = {
   notices: Notice[]
   /** The highest message clock seen so far. */
   clock: number
+  /** Who confirmed which of our messages: message id, person id, their `rev`. */
+  receipts: Record<string, Record<string, number> | undefined>
 }
 
 export type TimelineItem =
   | { kind: "message"; id: string; message: Message }
   | { kind: "notice"; id: string; notice: Notice }
 
-export const emptyChat: ChatState = { messages: {}, notices: [], clock: 0 }
+export const emptyChat: ChatState = {
+  messages: {},
+  notices: [],
+  clock: 0,
+  receipts: {},
+}
 
 /** Typing is not here, because it is gone after a moment. */
 type StoredEvent = Exclude<ChatEvent, { type: "typing" }>
@@ -31,6 +38,7 @@ export function applyEvent(
   event: StoredEvent
 ): ChatState {
   if (event.type === "history") return mergeHistory(state, event.messages)
+  if (event.type === "receipt") return addReceipt(state, from, event.messages)
 
   const current = state.messages[event.id] as Message | undefined
 
@@ -60,6 +68,48 @@ function mergeHistory(state: ChatState, incoming: Message[]): ChatState {
     clock = Math.max(clock, message.clock)
   }
   return { ...state, messages, clock }
+}
+
+type Receipt = Extract<ChatEvent, { type: "receipt" }>["messages"]
+
+function addReceipt(state: ChatState, from: Peer, confirmed: Receipt) {
+  const receipts = { ...state.receipts }
+  for (const { id, rev } of confirmed)
+    receipts[id] = { ...receipts[id], [from.id]: rev }
+  return { ...state, receipts }
+}
+
+/** What to confirm to someone: their own messages, as we have them now. */
+export function receiptFor(
+  state: ChatState,
+  author: Peer,
+  event: StoredEvent
+): Receipt {
+  const ids =
+    event.type === "history"
+      ? event.messages.map((message) => message.id)
+      : event.type === "message" || event.type === "edit"
+        ? [event.id]
+        : []
+  return ids
+    .map((id) => state.messages[id] as Message | undefined)
+    .filter((message) => message?.author.id === author.id)
+    .map((message) => ({ id: message!.id, rev: message!.rev }))
+}
+
+/** Did the newest text of our message reach the people who are here now? */
+export function describeDelivery(
+  { receipts }: ChatState,
+  others: Peer[],
+  { id, rev }: Message
+) {
+  const confirmed = receipts[id] ?? {}
+  const has = (person: string) => (confirmed[person] ?? -1) >= rev
+  if (!Object.keys(confirmed).some(has)) return "Not delivered yet"
+  const reached = others.filter((person) => has(person.id)).length
+  return reached === others.length
+    ? "Delivered"
+    : `Delivered to ${reached} of ${others.length}`
 }
 
 const isNewer = (a: Message, b: Message) =>
