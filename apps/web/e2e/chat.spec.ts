@@ -180,4 +180,12 @@ test("dev mode shows the connections and the log, but no addresses", async ({
   await ann.getByPlaceholder("Write to everyone").fill("Hi Bob")
   await ann.getByRole("button", { name: "Send" }).click()
   await expect(messages(bob).getByText("Hi Bob")).toBeVisible()
+
+  // A refresh remembers if the panel was open or closed.
+  await ann.reload()
+  await expect(tools.getByRole("tab", { name: /^Log/ })).toBeVisible()
+  await tools.getByRole("button", { name: "DEV mode" }).click()
+  await ann.reload()
+  await expect(tools.getByRole("button", { name: "DEV mode" })).toBeVisible()
+  await expect(tools.getByRole("tab", { name: /^Log/ })).toBeHidden()
 })

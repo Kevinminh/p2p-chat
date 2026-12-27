@@ -17,13 +17,23 @@ const LoadFailed = () => (
   </p>
 )
 
+/** Remembers in this browser if the panel is open, so a refresh keeps it so. */
+const STORAGE_KEY = "chat-dev-tools-open"
+
 /**
  * A button in the bottom right corner, and the panel it opens. They have their
  * own strip below the chat, so they never cover the Send button.
  */
 export function DevTools({ chat }: { chat?: Chat }) {
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(
+    () => localStorage.getItem(STORAGE_KEY) === "true"
+  )
   const panelId = useId()
+
+  function toggle() {
+    localStorage.setItem(STORAGE_KEY, String(!isOpen))
+    setIsOpen(!isOpen)
+  }
 
   return (
     <aside
@@ -43,7 +53,7 @@ export function DevTools({ chat }: { chat?: Chat }) {
           size="xs"
           aria-expanded={isOpen}
           aria-controls={isOpen ? panelId : undefined}
-          onClick={() => setIsOpen(!isOpen)}
+          onClick={toggle}
         >
           <WrenchIcon data-icon="inline-start" />
           DEV mode
