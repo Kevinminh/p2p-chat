@@ -14,7 +14,9 @@ import type { FromServer, ToServer } from "@workspace/protocol/signaling"
  * signaling server is played by the test, so it decides what arrives and when.
  */
 type Member = { say: (message: FromServer) => void; id: string; name: string }
-type Server = (from: Member, message: ToServer) => void
+/** These tests have no demo outage. */
+type Message = Exclude<ToServer, { type: "outage" }>
+type Server = (from: Member, message: Message) => void
 
 async function join(browser: Browser, name: string, server: Server) {
   const context = await browser.newContext()
@@ -29,7 +31,7 @@ async function join(browser: Browser, name: string, server: Server) {
       say: (message) => socket.send(JSON.stringify(message)),
     }
     socket.onMessage((data) => {
-      const message: ToServer = JSON.parse(String(data))
+      const message: Message = JSON.parse(String(data))
       if (message.type === "join") member.id = message.peer.id
       server(member, message)
     })
@@ -42,7 +44,7 @@ async function join(browser: Browser, name: string, server: Server) {
 
 const peer = ({ id, name }: Member) => ({ id, name })
 
-const isOffer = (message: ToServer) =>
+const isOffer = (message: Message) =>
   message.type === "signal" &&
   "description" in message.data &&
   message.data.description.type === "offer"

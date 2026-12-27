@@ -4,7 +4,15 @@ import type { Join, Peer, Welcome } from "./room.ts"
  * What a browser and the signaling server say to each other, as JSON over a
  * WebSocket. Chat messages are not part of this: they never reach the server.
  */
-export type ToServer = Join | { type: "signal"; to: string; data: Signal }
+export type ToServer =
+  | Join
+  | { type: "signal"; to: string; data: Signal }
+  /** For a demo: act as if the server is down for everyone, or stop that. */
+  | { type: "outage"; isOn: boolean }
+
+/** The WebSocket close code that says that an outage is only a demo. */
+export const DEMO_OUTAGE = 4000
+
 export type FromServer =
   | Welcome
   | { type: "signal"; from: Peer; data: Signal }
@@ -32,7 +40,9 @@ export function parseToServer(raw: string): ToServer | undefined {
       typeof message.peer?.name === "string"
     const isSignal =
       message?.type === "signal" && typeof message.to === "string"
-    if (isJoin || isSignal) return message
+    const isOutage =
+      message?.type === "outage" && typeof message.isOn === "boolean"
+    if (isJoin || isSignal || isOutage) return message
   } catch {
     // Not JSON.
   }

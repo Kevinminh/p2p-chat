@@ -1,4 +1,11 @@
-import { useSyncExternalStore, type ReactNode } from "react"
+import { useId, useSyncExternalStore, type ReactNode } from "react"
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldLabel,
+} from "@workspace/ui/components/field"
+import { Switch } from "@workspace/ui/components/switch"
 import type { LinkInfo, RoomInfo } from "../rtc/inspect"
 import type { Chat } from "../state/chat"
 import { describeState, isRelayed } from "./describe-link"
@@ -7,7 +14,7 @@ import { StateLabel } from "./state-label"
 
 /** Does everything work? The connection to each person has its own tab. */
 export function StatusView({ chat, info }: { chat: Chat; info?: RoomInfo }) {
-  const { online, messages, clock } = useSyncExternalStore(
+  const { online, isDemoOutage, messages, clock } = useSyncExternalStore(
     chat.subscribe,
     chat.getSnapshot
   )
@@ -19,7 +26,11 @@ export function StatusView({ chat, info }: { chat: Chat; info?: RoomInfo }) {
       <div className="grid gap-2 sm:grid-cols-3">
         <Tile title="Signaling server" note="Introduces people to each other">
           <StateLabel tone={online ? "good" : "bad"}>
-            {online ? "Connected" : "Not connected"}
+            {online
+              ? "Connected"
+              : isDemoOutage
+                ? "Down for a demo"
+                : "Not connected"}
           </StateLabel>
         </Tile>
         <PeopleTile links={info?.links ?? []} />
@@ -31,6 +42,7 @@ export function StatusView({ chat, info }: { chat: Chat; info?: RoomInfo }) {
           )}
         </Tile>
       </div>
+      <OutageSwitch isOn={isDemoOutage} onChange={chat.setOutage} />
       <Facts
         facts={{
           Room: chat.roomName,
@@ -42,6 +54,29 @@ export function StatusView({ chat, info }: { chat: Chat; info?: RoomInfo }) {
         }}
       />
     </div>
+  )
+}
+
+type OutageSwitchProps = { isOn: boolean; onChange: (isOn: boolean) => void }
+
+function OutageSwitch({ isOn, onChange }: OutageSwitchProps) {
+  const id = useId()
+  return (
+    <Field orientation="horizontal">
+      <Switch
+        id={id}
+        aria-describedby={`${id}-note`}
+        checked={isOn}
+        onCheckedChange={(checked) => onChange(checked)}
+      />
+      <FieldContent>
+        <FieldLabel htmlFor={id}>Take the signaling server down</FieldLabel>
+        <FieldDescription id={`${id}-note`}>
+          For everyone on this site, for two minutes at most. Newcomers
+          can&apos;t join, but people who are connected can keep chatting.
+        </FieldDescription>
+      </FieldContent>
+    </Field>
   )
 }
 

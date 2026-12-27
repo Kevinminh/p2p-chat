@@ -13,6 +13,8 @@ import { addNotice, applyEvent, emptyChat, type ChatState } from "./state"
 export type ChatSnapshot = ChatState & {
   /** Is there a connection to the signaling server? */
   online: boolean
+  /** Is the signaling server down for a demo? */
+  isDemoOutage: boolean
   /** The people we have an open channel to. We are not in this list. */
   others: Peer[]
   /** The others who are writing something right now. */
@@ -40,6 +42,7 @@ export function createChat(name: string, roomName: string, joinRoom: JoinRoom) {
   let snapshot: ChatSnapshot = {
     ...emptyChat,
     online: false,
+    isDemoOutage: false,
     others: [],
     typing: [],
   }
@@ -54,7 +57,7 @@ export function createChat(name: string, roomName: string, joinRoom: JoinRoom) {
   const room = joinRoom({
     roomName,
     me,
-    onOnline: (online) => update({ online }),
+    onOnline: (online, isDemoOutage) => update({ online, isDemoOutage }),
     onJoin: (peer, wasHereFirst) => {
       sendHistory(peer)
       update({ others: [...snapshot.others, peer] })
@@ -143,6 +146,8 @@ export function createChat(name: string, roomName: string, joinRoom: JoinRoom) {
     },
     /** The state of every connection, for the dev panel. */
     inspect: room.inspect,
+    /** Takes the signaling server down for everyone, or back up. */
+    setOutage: room.setOutage,
     leave() {
       for (const timer of typingTimers.values()) clearTimeout(timer)
       room.leave()

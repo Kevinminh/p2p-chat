@@ -1,7 +1,12 @@
 import type { Peer } from "@workspace/protocol/room"
-import { parseToServer, type FromServer } from "@workspace/protocol/signaling"
+import {
+  DEMO_OUTAGE,
+  parseToServer,
+  type FromServer,
+} from "@workspace/protocol/signaling"
 import type { WebSocket, WebSocketServer } from "ws"
 import { describeSignal, quote, type Log } from "./log.ts"
+import { createOutage } from "./outage.ts"
 
 type Member = { peer: Peer; socket: WebSocket }
 type Room = Map<string, Member>
@@ -17,6 +22,7 @@ export function startSignaling(
   log: Log = console.log
 ) {
   const rooms = new Map<string, Room>()
+  const outage = createOutage(server, log)
 
   server.on("connection", (socket) => {
     let leave = () => {}
@@ -26,6 +32,9 @@ export function startSignaling(
     socket.on("message", (raw) => {
       const message = parseToServer(String(raw))
       if (!message) log("[signaling] ignored a message that makes no sense")
+
+      if (message?.type === "outage") return outage.set(message.isOn)
+      if (outage.isOn()) return socket.close(DEMO_OUTAGE)
 
       if (message?.type === "join" && !room) {
         self = message.peer

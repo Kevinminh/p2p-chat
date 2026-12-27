@@ -1,17 +1,19 @@
 import { log, warn } from "../log"
 import { newId } from "../new-id"
 import type { Peer } from "@workspace/protocol/room"
-import type {
-  FromServer,
-  Signal,
-  ToServer,
+import {
+  DEMO_OUTAGE,
+  type FromServer,
+  type Signal,
+  type ToServer,
 } from "@workspace/protocol/signaling"
 import { inspectLink, type RoomInfo } from "./inspect"
 
 type RoomOptions = {
   roomName: string
   me: Peer
-  onOnline: (online: boolean) => void
+  /** Is there a connection to the server? If not, is that only a demo? */
+  onOnline: (online: boolean, isDemoOutage: boolean) => void
   /** The channel to this person is open. Were they in the room before us? */
   onJoin: (peer: Peer, wasHereFirst: boolean) => void
   onLeave: (peer: Peer) => void
@@ -21,6 +23,8 @@ export type Room = {
   /** To one person, or to everyone. */
   send: (data: string, to?: string) => void
   leave: () => void
+  /** For a demo: takes the signaling server down for everyone, or back up. */
+  setOutage: (isOn: boolean) => void
   /** How every connection is doing right now, for the dev panel. */
   inspect: () => Promise<RoomInfo>
 }
@@ -68,10 +72,22 @@ export const joinRoom =
       socket = new WebSocket(url)
       socket.onopen = () => tell({ type: "join", room: roomName, peer: me })
       socket.onmessage = (event) => onServerMessage(JSON.parse(event.data))
-      socket.onclose = () => {
-        log("signaling", "no connection, trying again soon")
-        onOnline(false)
+      socket.onclose = ({ code }) => {
+        const isDemo = code === DEMO_OUTAGE
+        const reason = isDemo ? "demo outage" : "no connection"
+        log("signaling", `${reason}, trying again soon`)
+        onOnline(false, isDemo)
         retry = setTimeout(connectToServer, RECONNECT_MS)
+      }
+    }
+
+    /** Uses its own connection, because during an outage we have no other. */
+    function setOutage(isOn: boolean) {
+      const message: ToServer = { type: "outage", isOn }
+      const control = new WebSocket(url)
+      control.onopen = () => {
+        control.send(JSON.stringify(message))
+        control.close()
       }
     }
 
@@ -83,7 +99,7 @@ export const joinRoom =
     function onServerMessage(message: FromServer) {
       if (message.type === "welcome") {
         iceServers = message.iceServers
-        onOnline(true)
+        onOnline(true, false)
         log(
           "signaling",
           `joined ${roomName}, others here: ${message.peers.length}`
@@ -226,6 +242,7 @@ export const joinRoom =
             channel.send(data)
       },
       leave,
+      setOutage,
       async inspect() {
         const { OPEN, CONNECTING } = WebSocket
         const state =

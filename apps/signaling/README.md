@@ -31,6 +31,9 @@ directly. The key never leaves this server: browsers get a password that works f
    address (ICE candidate). The server passes it on without checking what is inside.
    If that person is not there, the sender gets `gone` back.
 3. When a connection closes, that person is out of the room.
+4. Someone can send `outage`, for a demo. The server then closes every connection and
+   refuses everyone, until someone ends it or two minutes have passed. The process keeps
+   running, so it can come back.
 
 The messages are defined in
 [`packages/protocol/src/signaling.ts`](../../packages/protocol/src/signaling.ts).
@@ -51,12 +54,13 @@ as a health check, is not logged.
 
 ## What is here
 
-| Where                | What                                   |
-| -------------------- | -------------------------------------- |
-| `src/server.ts`      | Starts the server on its port          |
-| `src/signaling.ts`   | Rooms, and passing on connection setup |
-| `src/ice-servers.ts` | Gets a password for the TURN servers   |
-| `src/log.ts`         | Turns events into safe log lines       |
+| Where                | What                                      |
+| -------------------- | ----------------------------------------- |
+| `src/server.ts`      | Starts the server on its port             |
+| `src/signaling.ts`   | Rooms, and passing on connection setup    |
+| `src/outage.ts`      | Acts as if the server is down, for a demo |
+| `src/ice-servers.ts` | Gets a password for the TURN servers      |
+| `src/log.ts`         | Turns events into safe log lines          |
 
 ## Good to know
 

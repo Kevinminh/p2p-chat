@@ -1,6 +1,10 @@
 import { once } from "node:events"
 import type { AddressInfo } from "node:net"
-import type { FromServer, ToServer } from "@workspace/protocol/signaling"
+import {
+  DEMO_OUTAGE,
+  type FromServer,
+  type ToServer,
+} from "@workspace/protocol/signaling"
 import { afterEach, beforeEach, expect, test } from "vitest"
 import { WebSocket, WebSocketServer } from "ws"
 import { startSignaling } from "./signaling.ts"
@@ -96,6 +100,25 @@ test("someone who comes back replaces their old connection", async () => {
   await expect.poll(() => old.socket.readyState).toBe(WebSocket.CLOSED)
   const second = await join(bob)
   expect(second.inbox).toEqual([welcome([ann])])
+})
+
+test("a demo outage closes everyone and refuses newcomers until it ends", async () => {
+  const first = await join(ann)
+  const closed = once(first.socket, "close")
+  const panel = await connect()
+  panel.say({ type: "outage", isOn: true })
+  expect((await closed)[0]).toBe(DEMO_OUTAGE)
+
+  const newcomer = await connect()
+  const refused = once(newcomer.socket, "close")
+  newcomer.say({ type: "join", room: "standup", peer: bob })
+  expect((await refused)[0]).toBe(DEMO_OUTAGE)
+  expect(newcomer.inbox).toEqual([])
+
+  const other = await connect()
+  other.say({ type: "outage", isOn: false })
+  await expect.poll(() => log.at(-1)).toContain("outage is over")
+  expect((await join(bob)).inbox).toEqual([welcome([])])
 })
 
 test("nonsense is ignored", async () => {
