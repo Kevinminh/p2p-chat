@@ -156,12 +156,27 @@ JSON over one reliable, ordered data channel for each pair of people, defined in
 | `edit`    | `id`, `text`, `rev`             | New text. The highest `rev` wins                               |
 | `delete`  | `id`                            | Removes the text and keeps the row                             |
 | `history` | `messages`                      | What the sender knows, when a channel opens                    |
+| `receipt` | `messages`                      | "I have these messages of yours", each with its `id` and `rev` |
 | `typing`  | none                            | The sender is writing. Repeated while they go on, never stored |
+
+One message that is sent, edited and then deleted looks like this:
+
+```json
+{ "type": "message", "id": "m1", "text": "Helo", "clock": 7, "sentAt": 1798380000000 }
+{ "type": "edit", "id": "m1", "text": "Hello", "rev": 1 }
+{ "type": "delete", "id": "m1" }
+```
+
+An edit sends the complete new text, with a `rev` that goes up by one. A delete only
+sends the `id`: everyone empties the text and keeps the row, marked as deleted.
 
 - **Who sent it** is not in the event. The receiver knows it from the channel, so
   nobody can edit or delete someone else's message with these events.
 - **Order** comes from `clock`, a counter that goes up with every message, with the
   `id` to break a tie. `sentAt` is only shown, because computer clocks disagree.
+- **Delivered** means that the other browser said so. It answers every message, edit and
+  history with a `receipt` to the author. Your message shows "Not delivered yet" until the
+  first one arrives, and a check mark when everyone who is here now has it.
 - **Merging** gives the same result in any order, so it is safe that everyone sends
   their history to a newcomer.
 
@@ -173,8 +188,8 @@ JSON over one reliable, ordered data channel for each pair of people, defined in
   sender and content, and the steps of each WebRTC connection.
 - **DEV mode**, the button in the bottom right corner of the web app, shows the same log
   on the page. It also shows how each connection is doing: its state, who called, if the
-  path is direct, the round trip, and how much was sent. A switch takes the signaling server down
-  for everyone, for two minutes at most, to see what an outage does.
+  path is direct, the round trip, and how much was sent. One switch takes the signaling server down for everyone, for two minutes at most. Another
+  one takes only your own tab offline.
 
 The server log can't show who typed or sent what, because messages never pass
 through a server. Network addresses are left out of the logs and DEV mode on purpose,
@@ -232,7 +247,8 @@ What they cover:
 
 - **Someone loses their connection.** The others see "Ann left", and "Ann is back" once
   it is repaired. Ann keeps the same id and can still edit older messages, and both
-  sides send each other what they missed.
+  sides send each other what they missed. That includes the messages that Ann wrote while
+  offline, as long as the tab stays open.
 - **Someone reloads the page.** The tab remembers their name (`sessionStorage`) and
   joins again, until they leave with the X. They count as a new person: they get the
   history, but can no longer edit their older messages.
