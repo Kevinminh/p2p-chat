@@ -197,6 +197,11 @@ What they cover:
   person. It fits a meeting, not hundreds of people.
 - **No TURN server.** Some strict networks block direct connections, and those need
   a server that relays the encrypted traffic.
+- **No database.** The history lives in the open browsers and is gone when everyone
+  leaves. To keep it, I would add PostgreSQL: rooms, people, messages and edits are
+  related data, it can run next to the apps in Coolify, and I have worked with it a
+  lot. The price is privacy. Browsers would also send every message to a small API,
+  so a server would hold what is now only shared between the people in the room.
 - **History is trusted.** A dishonest person could send a changed history. Signed
   messages would solve that.
 - **No sign-in.** Anyone who knows the name of a room can join it, with any name.
