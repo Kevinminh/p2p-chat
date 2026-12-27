@@ -112,6 +112,25 @@ test("you can't change someone else's message", () => {
   expect(screen(bob)).toContain("Ann: mine")
 })
 
+test("an edit or delete that isn't allowed is not sent", () => {
+  const { join } = setup()
+  const [ann, bob] = [join("Ann"), join("Bob")]
+  ann.send("mine")
+  const id = lastId(ann)
+  const before = ann.getSnapshot()
+
+  for (const other of [id, "unknown"]) {
+    bob.edit(other, "yours")
+    bob.remove(other)
+  }
+  // Even an ignored event would give Ann a new snapshot.
+  expect(ann.getSnapshot()).toBe(before)
+
+  ann.remove(id)
+  ann.edit(id, "back again")
+  expect(screen(bob)).toEqual(["Ann: deleted"])
+})
+
 test("an empty message is not sent", () => {
   const { join } = setup()
   const [ann, bob] = [join("Ann"), join("Bob")]

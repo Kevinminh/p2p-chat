@@ -162,6 +162,12 @@ export function createChat(
     if (preview) publish({ type: "preview", id, rev, preview })
   }
 
+  /** You can only change your own messages, and not after deleting them. */
+  function findOwn(id: string) {
+    const message = snapshot.messages[id] as Message | undefined
+    if (message?.author.id === me.id && !message.deleted) return message
+  }
+
   return {
     me,
     roomName,
@@ -181,12 +187,14 @@ export function createChat(
     },
     edit(id: string, input: string) {
       const text = clean(input)
-      const current = snapshot.messages[id]
-      if (!text || text === current.text) return
+      const current = findOwn(id)
+      if (!current || !text || text === current.text) return
       publish({ type: "edit", id, text, rev: current.rev + 1 })
       void addPreview(id)
     },
-    remove: (id: string) => publish({ type: "delete", id }),
+    remove(id: string) {
+      if (findOwn(id)) publish({ type: "delete", id })
+    },
     /** Call it on every change of the text. It only sends now and then. */
     typing() {
       if (Date.now() - lastTyping < TYPING_EVERY_MS) return
