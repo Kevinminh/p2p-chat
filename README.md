@@ -49,6 +49,11 @@ In Coolify, add the repository with the Docker Compose build pack, and then:
 2. Set `VITE_SIGNALING_URL` to `wss://signaling.example.com`, available at build time.
    The address becomes part of the browser code, so deploy again if you change it.
 
+3. To connect people whose networks don't allow a direct path, create a TURN key in the
+   Cloudflare dashboard, and set `CLOUDFLARE_TURN_KEY_ID` and `CLOUDFLARE_TURN_API_TOKEN`
+   for `signaling`. The key stays on the server. Without it, everything still works for
+   people who can connect directly.
+
 The live version runs this way. Coolify shows the Compose file as one resource, with
 both apps inside it, and every push to `main` deploys them together:
 
@@ -74,10 +79,15 @@ Ann ═══════════════ WebRTC data channel ═══�
 3. Both sides exchange the network addresses they can be reached on.
 4. The data channel opens, and both send the messages they already have.
 
+Some networks, such as many mobile ones, don't allow a direct path. Then a TURN server
+passes the traffic on. It can't read it, because the two browsers encrypt it for each
+other. The signaling server gives every newcomer the addresses of the STUN and TURN
+servers, with a password that works for a day.
+
 | Where                              | Responsibility                                   |
 | ---------------------------------- | ------------------------------------------------ |
 | `apps/web`                         | A thin app: one page that shows the chat         |
-| `apps/signaling`                   | Rooms, and passing on connection setup           |
+| `apps/signaling`                   | Rooms, connection setup, and the TURN password   |
 | `packages/chat`                    | The complete chat, ready to use in any React app |
 | `packages/chat/src/state/state.ts` | The chat rules, as pure functions                |
 | `packages/chat/src/rtc/room.ts`    | WebRTC and the WebSocket. Knows nothing of chat  |
@@ -193,7 +203,7 @@ What they cover:
 - **Signaling** (`signaling.test.ts`): a real server with real WebSockets.
 - **Browser** (`e2e/chat.spec.ts`): real WebRTC between separate browser contexts.
 - **Bad timing** (`e2e/connect.spec.ts`): real WebRTC too, but the test plays the
-  signaling server. It makes two offers cross, and loses one.
+  signaling server. It makes two offers cross, loses one, and hands out a TURN server.
 
 ## Edge cases
 
@@ -204,6 +214,9 @@ What they cover:
   other one, neither call would work. So one of them always wins: the offer from the
   person with the lowest id. This is the idea of "perfect negotiation". Its rollback
   step isn't needed, because every offer starts a new connection.
+- **Two networks don't allow a direct path**, for example a phone on 4G and a computer at
+  home. The connection then goes through a TURN server. DEV mode shows which path is
+  used.
 - **An offer or an answer gets lost.** If a call has no open channel after ten seconds,
   the caller tries again.
 - **The other person is gone.** The signaling server tells the caller, who then stops
@@ -240,8 +253,8 @@ What they cover:
 
 - **A full mesh** is simple and private, but every message is sent once for each
   person. It fits a meeting, not hundreds of people.
-- **No TURN server.** Some strict networks block direct connections, and those need
-  a server that relays the encrypted traffic.
+- **TURN depends on Cloudflare**, and anyone who joins a room gets a password for it. If
+  Cloudflare doesn't answer, people can only connect directly.
 - **No database.** The history lives in the open browsers and is gone when everyone
   leaves. To keep it, I would add PostgreSQL: rooms, people, messages and edits are
   related data, it can run next to the apps in Coolify, and I have worked with it a
@@ -263,12 +276,12 @@ What I would do with more time. The most important ones come first in each group
 
 **Connections and safety**
 
-- **A TURN server**, so that people behind strict networks can connect too.
 - **Sign-in and closed rooms**, so that a name can be trusted and you can still edit
   your messages after a reload.
 - **Limits on the signaling server.** It only limits the size of a message now. It also
   needs a limit on messages per second and people per room, and a list of the websites
-  that may use it.
+  that may use it. This also protects the TURN server, which costs money when many people
+  use it.
 - **Signed messages**, so that nobody can change the history or pretend to be someone
   else, not even through the signaling server.
 

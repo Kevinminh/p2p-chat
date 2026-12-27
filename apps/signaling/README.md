@@ -14,10 +14,19 @@ pnpm --filter signaling dev
 It listens on port 8787. Set `PORT` to use another one. Node runs the TypeScript
 directly, so there is no build step. That needs Node 22.18 or newer.
 
+| Variable                    | Meaning                                       |
+| --------------------------- | --------------------------------------------- |
+| `PORT`                      | The port, 8787 without it                     |
+| `CLOUDFLARE_TURN_KEY_ID`    | The id of a TURN key from Cloudflare Realtime |
+| `CLOUDFLARE_TURN_API_TOKEN` | The secret of that key                        |
+
+Without the last two, browsers only get a STUN server, and people can only connect
+directly. The key never leaves this server: browsers get a password that works for a day.
+
 ## What it does
 
 1. Someone sends `join` with a room and their name. They get `welcome` back, with
-   everyone who is already there.
+   everyone who is already there, and the STUN and TURN servers to use.
 2. They send a `signal` for each of those people: an offer, an answer or a network
    address (ICE candidate). The server passes it on without checking what is inside.
    If that person is not there, the sender gets `gone` back.
@@ -42,11 +51,12 @@ as a health check, is not logged.
 
 ## What is here
 
-| Where              | What                                   |
-| ------------------ | -------------------------------------- |
-| `src/server.ts`    | Starts the server on its port          |
-| `src/signaling.ts` | Rooms, and passing on connection setup |
-| `src/log.ts`       | Turns events into safe log lines       |
+| Where                | What                                   |
+| -------------------- | -------------------------------------- |
+| `src/server.ts`      | Starts the server on its port          |
+| `src/signaling.ts`   | Rooms, and passing on connection setup |
+| `src/ice-servers.ts` | Gets a password for the TURN servers   |
+| `src/log.ts`         | Turns events into safe log lines       |
 
 ## Good to know
 
