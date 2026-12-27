@@ -1,0 +1,174 @@
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual"
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+} from "@workspace/ui/components/message-scroller"
+import { cn } from "@workspace/ui/lib/utils"
+import type { Chat } from "@/chat/chat"
+import type { Message } from "@workspace/protocol/chat"
+import { timeline, type ChatState, type TimelineItem } from "@/chat/state"
+import { DeleteDialog } from "./delete-dialog"
+import { DemoBar } from "./demo-bar"
+import { MessageRow } from "./message-row"
+import { NoticeRow } from "./notice-row"
+import { NEAR_END, useStayAtEndOnResize } from "./use-stay-at-end-on-resize"
+
+type Props = {
+  state: ChatState
+  chat: Chat
+  demoMessages: Message[]
+  onRemoveDemo: () => void
+}
+
+/**
+ * Only the rows on the screen are in the page, however long the chat is.
+ * `MessageScroller` is the frame, and the virtualizer decides which rows to
+ * draw, where they go, and when to follow new messages.
+ */
+export function MessageList({
+  state,
+  chat,
+  demoMessages,
+  onRemoveDemo,
+}: Props) {
+  const { messages, notices, clock } = state
+  const items = useMemo(() => {
+    const demo = Object.fromEntries(demoMessages.map((m) => [m.id, m]))
+    return timeline({ messages: { ...demo, ...messages }, notices, clock })
+  }, [demoMessages, messages, notices, clock])
+
+  const [editing, setEditing] = useState<string>()
+  const [deleting, setDeleting] = useState<string>()
+  const stopEditing = useCallback(() => setEditing(undefined), [])
+  const closeDialog = useCallback(() => setDeleting(undefined), [])
+  const editingIndex = items.findIndex((item) => item.id === editing)
+
+  const viewport = useRef<HTMLDivElement>(null)
+  const virtualizer = useVirtualizer({
+    count: items.length,
+    getScrollElement: () => viewport.current,
+    getItemKey: (index) => items[index].id,
+    // A first guess. Each row is measured as soon as it is drawn.
+    estimateSize: () => 60,
+    overscan: 8,
+    paddingEnd: 8,
+    // Stay at the newest message, but only for someone who is already there.
+    anchorTo: "end",
+    followOnAppend: true,
+    scrollEndThreshold: NEAR_END,
+    // Keep the row you are editing, or scrolling away would lose your text.
+    rangeExtractor: (range) => {
+      const visible = defaultRangeExtractor(range)
+      if (editingIndex < 0 || visible.includes(editingIndex)) return visible
+      return [...visible, editingIndex].sort((a, b) => a - b)
+    },
+  })
+  const rows = virtualizer.getVirtualItems()
+
+  // Go to the end at the start, and when you send something yourself.
+  const last = items.at(-1)
+  const myLast =
+    last?.kind === "message" && last.message.author.id === chat.me.id
+      ? last.id
+      : undefined
+  useLayoutEffect(() => {
+    virtualizer.scrollToEnd()
+  }, [virtualizer, myLast, demoMessages])
+
+  const onScroll = useStayAtEndOnResize(viewport, virtualizer)
+
+  return (
+    <MessageScrollerProvider>
+      {demoMessages.length > 0 && (
+        <DemoBar
+          drawn={rows.length}
+          total={items.length}
+          onRemove={onRemoveDemo}
+        />
+      )}
+      <MessageScroller className="mt-3.5 flex-1 md:mt-0">
+        <MessageScrollerViewport
+          ref={viewport}
+          aria-label="Messages"
+          onScroll={onScroll}
+          className="[scrollbar-gutter:auto]"
+        >
+          {/* Scrolling adds rows too, so new messages are announced below. */}
+          <MessageScrollerContent aria-live="off" className="block">
+            <div
+              className="relative mx-auto w-full max-w-3xl"
+              style={{ height: virtualizer.getTotalSize() }}
+            >
+              {rows.map(({ key, index, start }) => {
+                const item = items[index]
+                const isFollowUp = followsUp(item, items[index - 1])
+                return (
+                  <div
+                    key={key}
+                    ref={virtualizer.measureElement}
+                    data-index={index}
+                    className={cn(
+                      "absolute inset-x-0 top-0 px-3.5",
+                      isFollowUp ? "pt-0.5" : "pt-4.5"
+                    )}
+                    style={{ transform: `translateY(${start}px)` }}
+                  >
+                    {item.kind === "notice" ? (
+                      <NoticeRow notice={item.notice} />
+                    ) : (
+                      <MessageRow
+                        message={item.message}
+                        isFollowUp={isFollowUp}
+                        isMine={item.message.author.id === chat.me.id}
+                        isEditing={item.id === editing}
+                        onStartEdit={setEditing}
+                        onStopEdit={stopEditing}
+                        onEdit={chat.edit}
+                        onDelete={setDeleting}
+                      />
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </MessageScrollerContent>
+        </MessageScrollerViewport>
+        {/* The virtualizer knows where the end is, also for rows not drawn yet. */}
+        <MessageScrollerButton
+          onClick={(event) => {
+            event.preventDefault()
+            virtualizer.scrollToEnd()
+          }}
+        />
+      </MessageScroller>
+      <p aria-live="polite" className="sr-only">
+        {last && !myLast && describe(last)}
+      </p>
+      <DeleteDialog
+        open={deleting !== undefined}
+        onConfirm={() => deleting && chat.remove(deleting)}
+        onClose={closeDialog}
+      />
+    </MessageScrollerProvider>
+  )
+}
+
+const FOLLOW_UP_MS = 5 * 60 * 1000
+
+/** Several messages in a row from one person only need one name. */
+function followsUp(item: TimelineItem, previous?: TimelineItem) {
+  if (item.kind !== "message" || previous?.kind !== "message") return false
+  const [a, b] = [previous.message, item.message]
+  return a.author.id === b.author.id && b.sentAt - a.sentAt < FOLLOW_UP_MS
+}
+
+/** What a screen reader says about the newest row. */
+function describe(item: TimelineItem) {
+  if (item.kind === "notice") return item.notice.text
+  const { author, text, deleted } = item.message
+  return `${author.name}: ${deleted ? "This message was deleted" : text}`
+}

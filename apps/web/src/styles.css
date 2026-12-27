@@ -1,0 +1,22 @@
+@import "@workspace/ui/globals.css";
+
+/* The colors and the small corners of the design mockups. */
+@theme inline {
+  --color-backdrop: var(--backdrop);
+  --color-link: var(--link);
+}
+:root {
+  --backdrop: #d9d9d9;
+  --foreground: #323232;
+  --card-foreground: #323232;
+  --popover-foreground: #323232;
+  --primary: #0068f4;
+  --primary-foreground: #ffffff;
+  --muted: #e6e6e6;
+  --muted-foreground: #737373;
+  --border: #d2d2d2;
+  --input: #d2d2d2;
+  --ring: #0068f4;
+  --link: #022fff;
+  --radius: 0.25rem;
+}
