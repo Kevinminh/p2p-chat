@@ -33,40 +33,48 @@ export const Page = () => (
 )
 ```
 
-| Prop           | Meaning                                                   |
-| -------------- | --------------------------------------------------------- |
-| `roomName`     | Everyone who gives the same name ends up in the same chat |
-| `signalingUrl` | The WebSocket address of the signaling server             |
+Only the first two are required:
 
-Add `linkPreviewUrl` to show a card under messages with a link. It is the address of an
-endpoint that takes `{ url }` and answers with a `PageInfo` from `packages/protocol`, such
-as the one in `apps/web/src/routes/api/link-preview.ts`.
+| Prop               | Meaning                                                                 |
+| ------------------ | ----------------------------------------------------------------------- |
+| `roomName`         | Everyone who gives the same name ends up in the same chat               |
+| `signalingUrl`     | The WebSocket address of the signaling server                           |
+| `linkPreviewUrl`   | Shows a card under messages with a link. See [Endpoints](#endpoints)    |
+| `suggestionsUrl`   | Suggests an action while someone writes. See [Endpoints](#endpoints)    |
+| `themes`           | A button that chooses light, dark or a color theme                      |
+| `devTools`         | A button in the corner that opens the connections and a log             |
+| `menuItems`        | Items for the menu of the plus button. Without them, there is no button |
+| `localMessages`    | Messages before the chat, which only this window shows                  |
+| `renderListHeader` | Something above the messages. It gets the number of rows                |
 
-Add `suggestionsUrl` to suggest an action while someone writes. It is on until they turn
-it off, and the join screen says where the text goes. The endpoint takes `{ text }` and
-answers with a `Suggestion` from `packages/protocol`.
+`apps/web/src/demo` uses the last three to fill the chat with 10,000 messages.
 
-Add `devTools` to get a button in the bottom right corner. It opens a panel with the
-state of every connection and a log of what happens. The panel is only downloaded when
-someone opens it, and without `devTools` there is no button. In a window of at least 1024 pixels wide, the
-panel can also move to the right side.
-
-Add `themes` to get a button that chooses light, dark or a color theme. It needs
-`ThemeProvider` around the app, in the page that the server renders:
+`themes` needs `ThemeProvider` around the app, in the page that the server renders:
 
 ```tsx
 import { ThemeProvider } from "@workspace/chat/theme"
 ```
 
-You can also add things of your own. All three are optional:
+The panel of `devTools` is only downloaded when someone opens it. In a window of at least
+1024 pixels wide, it can also move to the right side.
 
-| Prop               | Meaning                                                                 |
-| ------------------ | ----------------------------------------------------------------------- |
-| `menuItems`        | Items for the menu of the plus button. Without them, there is no button |
-| `localMessages`    | Messages before the chat, which only this window shows                  |
-| `renderListHeader` | Something above the messages. It gets the number of rows                |
+### Endpoints
 
-`apps/web/src/demo` uses them to fill the chat with 10,000 messages.
+Your app brings its own server for these two. The types are in `packages/protocol`, and
+`apps/web/src/routes/api` has an example of both.
+
+| Prop             | It gets a `POST` with | It answers with                             |
+| ---------------- | --------------------- | ------------------------------------------- |
+| `linkPreviewUrl` | `{ url }`             | A `PageInfo`, or status 204 without a card  |
+| `suggestionsUrl` | `{ text }`            | A `Suggestion`, with or without an `action` |
+
+- When an endpoint fails, there is no card or suggestion, and the chat goes on.
+- A title has at most 200 characters and a description 300. A preview that is longer is
+  not shown, and the console says so.
+- Suggestions are on until someone turns them off. The texts about them name Jev, the
+  service that `apps/web` uses.
+
+### Good to know
 
 - It fills the element around it, so give that element a height.
 - It only works in a browser. Turn server rendering off for that page.
@@ -83,11 +91,12 @@ sooner.
 
 `ChatRoom` is made of parts that you can use on their own:
 
-| Export       | What                                                       |
-| ------------ | ---------------------------------------------------------- |
-| `createChat` | One person in one room: `send`, `edit`, `remove`, and more |
-| `joinRoom`   | The WebRTC connections that `createChat` uses              |
-| `ChatPanel`  | The UI of a chat, without the join screen                  |
+| Export         | What                                                       |
+| -------------- | ---------------------------------------------------------- |
+| `createChat`   | One person in one room: `send`, `edit`, `remove`, and more |
+| `joinRoom`     | The WebRTC connections that `createChat` uses              |
+| `ChatPanel`    | The UI of a chat, without the join screen                  |
+| `previewsFrom` | Makes link previews, as the last argument of `createChat`  |
 
 ```tsx
 const chat = createChat("Ann", "Standup", joinRoom("ws://localhost:8787"))
@@ -95,6 +104,9 @@ chat.subscribe(() => console.log(chat.getSnapshot().messages))
 chat.send("Hello")
 chat.leave()
 ```
+
+`edit` and `remove` only change your own messages, and ignore every other id. For link
+previews, give `createChat` a fourth argument: `previewsFrom("/api/link-preview")`.
 
 In React, read the state with
 `useSyncExternalStore(chat.subscribe, chat.getSnapshot)`.

@@ -398,6 +398,9 @@ would not depend on me remembering it:
 - **Someone reloads the page.** The tab remembers their name (`sessionStorage`) and
   joins again, until they leave with the X. They count as a new person: they get the
   history, but can no longer edit their older messages.
+- **Someone opens another page and comes back** with the back button. Browsers can keep the
+  old page as it was. The others see that person leave, and the chat connects again on
+  the way back, with the same id and messages.
 - **A tab closes or crashes.** A closed tab says goodbye, so the others notice at once.
   After a crash they see that person for some seconds, until WebRTC gives up.
 - **Everyone leaves.** The messages are gone, because no server keeps them.
