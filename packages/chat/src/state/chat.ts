@@ -141,6 +141,8 @@ export function createChat(name: string, roomName: string, joinRoom: JoinRoom) {
       lastTyping = Date.now()
       broadcast({ type: "typing" })
     },
+    /** The state of every connection, for the dev panel. */
+    inspect: room.inspect,
     leave() {
       for (const timer of typingTimers.values()) clearTimeout(timer)
       room.leave()

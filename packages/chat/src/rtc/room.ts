@@ -1,3 +1,4 @@
+import { log, warn } from "../log"
 import { newId } from "../new-id"
 import type { Peer } from "@workspace/protocol/room"
 import type {
@@ -5,6 +6,7 @@ import type {
   Signal,
   ToServer,
 } from "@workspace/protocol/signaling"
+import { inspectLink, type RoomInfo } from "./inspect"
 
 type RoomOptions = {
   roomName: string
@@ -19,6 +21,8 @@ export type Room = {
   /** To one person, or to everyone. */
   send: (data: string, to?: string) => void
   leave: () => void
+  /** How every connection is doing right now, for the dev panel. */
+  inspect: () => Promise<RoomInfo>
 }
 export type JoinRoom = (options: RoomOptions) => Room
 
@@ -66,7 +70,7 @@ export const joinRoom =
       socket.onopen = () => tell({ type: "join", room: roomName, peer: me })
       socket.onmessage = (event) => onServerMessage(JSON.parse(event.data))
       socket.onclose = () => {
-        console.log("[signaling] no connection, trying again soon")
+        log("signaling", "no connection, trying again soon")
         onOnline(false)
         retry = setTimeout(connectToServer, RECONNECT_MS)
       }
@@ -80,8 +84,9 @@ export const joinRoom =
     function onServerMessage(message: FromServer) {
       if (message.type === "welcome") {
         onOnline(true)
-        console.log(
-          `[signaling] joined ${roomName}, others here: ${message.peers.length}`
+        log(
+          "signaling",
+          `joined ${roomName}, others here: ${message.peers.length}`
         )
         for (const peer of message.peers) {
           // After a reconnect we may still have working connections.
@@ -105,7 +110,7 @@ export const joinRoom =
         // We called each other at the same moment. One of the two offers has to
         // win, and both sides pick the same one: from the lowest id.
         if (link && isWaiting(link) && me.id < from.id) {
-          console.log(`[signaling] offer from ${from.name} ignored, ours wins`)
+          log("signaling", `offer from ${from.name} ignored, ours wins`)
           return
         }
         link = open(from, false, data.call)
@@ -113,7 +118,7 @@ export const joinRoom =
       // Something from an earlier attempt can still arrive. It is of no use now.
       if (link?.call !== data.call) return
       const current = link
-      console.log(`[signaling] ${kind} received from ${from.name}`)
+      log("signaling", `${kind} received from ${from.name}`)
       inOrder(current, () => receive(current, data))
     }
 
@@ -122,7 +127,7 @@ export const joinRoom =
       const link = open(peer, true, newId())
       inOrder(link, () => describe(link))
       link.retry = setTimeout(() => {
-        console.log(`[webrtc] ${peer.name}: no connection yet, calling again`)
+        log("webrtc", `${peer.name}: no connection yet, calling again`)
         call(peer)
       }, CALL_AGAIN_MS)
     }
@@ -149,7 +154,7 @@ export const joinRoom =
         if (candidate) signal(peer, { call: id, candidate: candidate.toJSON() })
       }
       pc.onconnectionstatechange = () => {
-        console.log(`[webrtc] ${peer.name}: ${pc.connectionState}`)
+        log("webrtc", `${peer.name}: ${pc.connectionState}`)
         if (pc.connectionState !== "failed") return
         close(link)
         if (weCalled) call(peer)
@@ -157,7 +162,7 @@ export const joinRoom =
       channel.onopen = () => {
         link.joined = true
         clearTimeout(link.retry)
-        console.log(`[webrtc] ${peer.name}: data channel open`)
+        log("webrtc", `${peer.name}: data channel open`)
         onJoin(peer, weCalled)
       }
       channel.onmessage = (event) => onData(peer, String(event.data))
@@ -179,14 +184,14 @@ export const joinRoom =
     }
 
     function signal(peer: Peer, data: Signal) {
-      console.log(`[signaling] ${kindOf(data)} sent to ${peer.name}`)
+      log("signaling", `${kindOf(data)} sent to ${peer.name}`)
       tell({ type: "signal", to: peer.id, data })
     }
 
     function inOrder(link: Link, step: () => Promise<void>) {
       link.queue = link.queue.then(step).catch((error) => {
         // Expected when the connection was closed or replaced during setup.
-        console.warn(`Setup with ${link.peer.name}:`, error)
+        warn("webrtc", `${link.peer.name}: setup stopped`, String(error))
       })
     }
 
@@ -221,6 +226,19 @@ export const joinRoom =
             channel.send(data)
       },
       leave,
+      async inspect() {
+        const { OPEN, CONNECTING } = WebSocket
+        const state =
+          socket.readyState === OPEN
+            ? "open"
+            : socket.readyState === CONNECTING
+              ? "connecting"
+              : "closed"
+        return {
+          server: { url, state },
+          links: await Promise.all([...links.values()].map(inspectLink)),
+        }
+      },
     }
   }
 

@@ -23,6 +23,7 @@ function setup() {
           members.splice(members.indexOf(me), 1)
           for (const other of members) other.onLeave(me.me)
         },
+        inspect: () => Promise.reject(new Error("not in this test")),
       }
     })
 
