@@ -1,0 +1,26 @@
+{
+  "name": "signaling",
+  "version": "0.0.1",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "node src/server.ts",
+    "start": "node src/server.ts",
+    "test": "vitest run",
+    "lint": "eslint",
+    "format": "prettier --write \"**/*.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@workspace/protocol": "workspace:*",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@tanstack/eslint-config": "latest",
+    "@types/node": "^22",
+    "@types/ws": "^8.18.2",
+    "eslint": "^10",
+    "typescript": "^6.0.2",
+    "vitest": "^5.1.2"
+  }
+}
