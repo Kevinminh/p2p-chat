@@ -1,0 +1,85 @@
+# @workspace/chat
+
+The complete peer-to-peer chat for React: the UI, the state and the WebRTC
+connections.
+
+## Use it
+
+Add it to an app in this repository that uses React 19 and Tailwind 4:
+
+```json
+"dependencies": {
+  "@workspace/chat": "workspace:*",
+  "@workspace/ui": "workspace:*"
+}
+```
+
+Import both stylesheets, in this order:
+
+```css
+@import "@workspace/ui/globals.css";
+@import "@workspace/chat/styles.css";
+```
+
+And show the chat, with a signaling server from `apps/signaling`:
+
+```tsx
+import { ChatRoom } from "@workspace/chat"
+
+export const Page = () => (
+  <main style={{ height: "100dvh" }}>
+    <ChatRoom roomName="Standup" signalingUrl="ws://localhost:8787" />
+  </main>
+)
+```
+
+| Prop           | Meaning                                                   |
+| -------------- | --------------------------------------------------------- |
+| `roomName`     | Everyone who gives the same name ends up in the same chat |
+| `signalingUrl` | The WebSocket address of the signaling server             |
+
+- It fills the element around it, so give that element a height.
+- It only works in a browser. Turn server rendering off for that page.
+- The layout follows the width of the window, not of the element around it.
+- The invite button copies the address of the page, so that address has to lead to the
+  same room.
+- `styles.css` sets the colors for the whole app. Set the same variables after it to use
+  your own.
+
+## Build your own version
+
+`ChatRoom` is made of parts that you can use on their own:
+
+| Export       | What                                                       |
+| ------------ | ---------------------------------------------------------- |
+| `createChat` | One person in one room: `send`, `edit`, `remove`, and more |
+| `joinRoom`   | The WebRTC connections that `createChat` uses              |
+| `ChatPanel`  | The UI of a chat, without the join screen                  |
+
+```tsx
+const chat = createChat("Ann", "Standup", joinRoom("ws://localhost:8787"))
+chat.subscribe(() => console.log(chat.getSnapshot().messages))
+chat.send("Hello")
+chat.leave()
+```
+
+In React, read the state with
+`useSyncExternalStore(chat.subscribe, chat.getSnapshot)`.
+
+## What is here
+
+| Where                | What                                            |
+| -------------------- | ----------------------------------------------- |
+| `src/chat-room.tsx`  | The join screen, then the chat                  |
+| `src/state/state.ts` | The chat rules, as pure functions               |
+| `src/state/chat.ts`  | Ties the rules to the connections               |
+| `src/rtc/room.ts`    | WebRTC and the WebSocket. Knows nothing of chat |
+| `src/components`     | The panel and its parts                         |
+
+## Test it
+
+```bash
+pnpm --filter @workspace/chat test
+```
+
+These tests use a fake network. The tests with real WebRTC are in `apps/web/e2e`.

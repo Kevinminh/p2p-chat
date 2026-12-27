@@ -1,0 +1,62 @@
+# signaling
+
+A small WebSocket server that introduces the people in a room to each other. After
+that they talk directly, so chat messages never come here.
+
+## Run it
+
+In the root folder:
+
+```bash
+pnpm --filter signaling dev
+```
+
+It listens on port 8787. Set `PORT` to use another one. Node runs the TypeScript
+directly, so there is no build step. That needs Node 22.18 or newer.
+
+## What it does
+
+1. Someone sends `join` with a room and their name. They get `welcome` back, with
+   everyone who is already there.
+2. They send a `signal` for each of those people: an offer, an answer or a network
+   address (ICE candidate). The server passes it on without checking what is inside.
+3. When a connection closes, that person is out of the room.
+
+The messages are defined in
+[`packages/protocol/src/signaling.ts`](../../packages/protocol/src/signaling.ts).
+
+## Logs
+
+```
+[signaling] "Ann" joined room "standup", now 1 in the room
+[signaling] "Bob" joined room "standup", now 2 in the room
+[signaling] "Bob" -> "Ann": WebRTC offer
+[signaling] "Ann" -> "Bob": WebRTC answer
+[signaling] "Bob" -> "Ann": ICE candidate (host)
+[signaling] "Bob" left room "standup", now 1 in the room
+```
+
+Network addresses are left out on purpose. A connection that never joins a room, such
+as a health check, is not logged.
+
+## What is here
+
+| Where              | What                                   |
+| ------------------ | -------------------------------------- |
+| `src/server.ts`    | Starts the server on its port          |
+| `src/signaling.ts` | Rooms, and passing on connection setup |
+| `src/log.ts`       | Turns events into safe log lines       |
+
+## Good to know
+
+- Rooms live in memory, so run exactly one copy of this server.
+- If it stops, open chats keep working. Browsers reconnect every two seconds.
+- There is no sign-in. Anyone who knows the name of a room can join it.
+
+## Test it
+
+```bash
+pnpm --filter signaling test
+```
+
+The tests start a real server and connect to it with real WebSockets.
