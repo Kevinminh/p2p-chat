@@ -18,14 +18,41 @@ const TIMEOUT_MS = 3000
 const OPTIONS: Record<Action | "only_a_message", string> = {
   create_document:
     "The writer says that they will write or create a document, notes, a report or a similar text, or wants to do that now.",
+  make_list:
+    "The writer wants to collect several things in a list, such as for shopping, packing or ideas.",
+  open_whiteboard:
+    "The writer wants to draw, sketch or explain something with a drawing.",
+  start_call: "The writer wants to talk right now, by phone, voice or video.",
   schedule_meeting:
-    "The writer wants to plan a meeting or a call that is not planned yet.",
+    "The writer wants to plan a meeting, a call or something else to do together at a later time that is not planned yet.",
+  share_screen:
+    "The writer wants to show their screen, or something on it, to the others.",
+  share_file:
+    "The writer wants to send or share a file, a photo, slides or something else that already exists.",
+  share_location:
+    "The writer wants to tell or show the others where they are, so that they can find each other.",
+  invite_person: "The writer wants another person to join this chat.",
   create_task:
     "The writer promises to do a piece of work, or asks someone to do it, and it is not one of the other options.",
   set_reminder:
     "The writer wants to be reminded of something, or to come back to it later.",
+  start_timer:
+    "The writer wants to do something for a fixed number of minutes from now, such as a break.",
   start_poll:
     "The writer wants the group to vote, or to choose between several options.",
+  save_decision: "The writer says what the group has now decided or agreed on.",
+  summarize_chat:
+    "The writer wants a summary of this chat or meeting, or asks what they missed.",
+  translate:
+    "The writer wants something translated, or asks how to say it in another language.",
+  send_email: "The writer wants to send an email to someone.",
+  report_problem:
+    "The writer says that something technical is broken, fails or doesn't work now.",
+  set_away:
+    "The writer says that they are leaving for a while, such as for lunch, or can't answer for some time.",
+  order_food: "The writer wants to order or get food or drinks for the group.",
+  split_bill:
+    "The writer wants to share a cost, or to pay or get back money between people.",
   only_a_message:
     "Anything else: a greeting, an answer, an opinion, a question, small talk, or something that already happened.",
 }

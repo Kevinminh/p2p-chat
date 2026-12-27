@@ -188,12 +188,39 @@ To leave previews out, don't give `ChatRoom` a `linkPreviewUrl`.
 
 Write "I will create a document on this right away!", and a suggestion to create a
 document appears above the text field. For now it is only the look: choosing it doesn't do
-anything yet.
+anything yet. There are 21 suggestions, and these sentences show them:
+
+| Write this                                        | Suggestion                |
+| ------------------------------------------------- | ------------------------- |
+| Let me draft a proposal for the client            | Create a document         |
+| Let's make a packing list for the trip            | Make a list               |
+| Let me sketch how the parts fit together          | Open a whiteboard         |
+| Can I call you now?                               | Start a call              |
+| Can we meet tomorrow at 10?                       | Schedule a meeting        |
+| Let me show you on my screen                      | Share your screen         |
+| I'll send you the slides in a second              | Share a file              |
+| I'm standing by the main entrance, where are you? | Share your location       |
+| Let's get Sara in here too                        | Invite someone            |
+| I'll fix the login bug this afternoon             | Create a task             |
+| Remind me to call the supplier on Monday          | Remind me                 |
+| Let's take a ten minute break                     | Start a timer             |
+| Pizza or sushi, what does everyone prefer?        | Start a poll              |
+| Ok, then we go with option B                      | Save the decision         |
+| Can someone sum up what I missed?                 | Sum up the chat           |
+| How do you say this in Norwegian?                 | Translate                 |
+| I'll email the client about the delay             | Write an email            |
+| The export button does nothing in Safari          | Report a problem          |
+| I'm off to lunch, back at one                     | Show that you are away    |
+| Let's order pizza for everyone                    | Order food                |
+| I paid for dinner, it's 200 each                  | Split the bill            |
+| How was your weekend?                             | None, it's only a message |
 
 Behind it is Jev, a decision model from TypeSafe. It doesn't write text. It gets the draft
-and six options, five actions and "only a message", and answers how likely each one is. A
-suggestion shows from 70%. In a test with 30 drafts in English and Norwegian, all answers
-were right, after about 0.2 seconds.
+and 22 options, the suggestions and "only a message", and answers how likely each one is. A
+suggestion shows from 70%. In a test with 88 new sentences in English and Norwegian, 85
+answers were right, after about 0.2 seconds. The other three showed nothing, because Jev
+was not sure. To add a suggestion, add it to `packages/protocol/src/suggestion.ts`, and
+TypeScript points to the two places that need a text for it.
 
 - **It is on from the start, and you can turn it off** with the sparkles button. While it is
   on, the draft goes to our web server and to TypeSafe before you press Send. So what you
