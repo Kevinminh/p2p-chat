@@ -7,6 +7,8 @@
 @theme inline {
   --color-backdrop: var(--backdrop);
   --color-link: var(--link);
+  --color-good: var(--good);
+  --color-waiting: var(--waiting);
 }
 :root {
   --backdrop: #d9d9d9;
@@ -21,5 +23,7 @@
   --input: #d2d2d2;
   --ring: #0068f4;
   --link: #022fff;
+  --good: #16a34a;
+  --waiting: #d97706;
   --radius: 0.25rem;
 }

@@ -1,134 +1,85 @@
 import { useSyncExternalStore, type ReactNode } from "react"
-import { Badge } from "@workspace/ui/components/badge"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@workspace/ui/components/card"
-import type { LinkInfo } from "../rtc/inspect"
+import type { LinkInfo, RoomInfo } from "../rtc/inspect"
 import type { Chat } from "../state/chat"
-import { useRoomInfo } from "./use-room-info"
+import { describeState, isRelayed } from "./describe-link"
+import { Facts } from "./facts"
+import { StateLabel } from "./state-label"
 
-export function StatusView({ chat }: { chat: Chat }) {
-  const snapshot = useSyncExternalStore(chat.subscribe, chat.getSnapshot)
-  const info = useRoomInfo(chat)
-  const messages = Object.values(snapshot.messages)
+/** Does everything work? The connection to each person has its own tab. */
+export function StatusView({ chat, info }: { chat: Chat; info?: RoomInfo }) {
+  const { online, messages, clock } = useSyncExternalStore(
+    chat.subscribe,
+    chat.getSnapshot
+  )
+  const all = Object.values(messages)
+  const deleted = all.filter((message) => message.deleted).length
 
   return (
-    <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
-      <InfoCard
-        title="Signaling server"
-        state={snapshot.online ? "connected" : "not connected"}
-        isGood={snapshot.online}
-        facts={{
-          Address: info?.server.url,
-          WebSocket: info?.server.state,
-          "TURN server": info && (info.server.hasTurn ? "available" : "none"),
-          Task: "Introduces people. Never sees a message",
-        }}
-      />
-      <InfoCard
-        title="This browser"
+    <div className="flex flex-col gap-4 p-4">
+      <div className="grid gap-2 sm:grid-cols-3">
+        <Tile title="Signaling server" note="Introduces people to each other">
+          <StateLabel tone={online ? "good" : "bad"}>
+            {online ? "Connected" : "Not connected"}
+          </StateLabel>
+        </Tile>
+        <PeopleTile links={info?.links ?? []} />
+        <Tile title="TURN server" note="For when there is no direct path">
+          {info && (
+            <StateLabel tone={info.server.hasTurn ? "good" : "waiting"}>
+              {info.server.hasTurn ? "Available" : "Not set up"}
+            </StateLabel>
+          )}
+        </Tile>
+      </div>
+      <Facts
         facts={{
           Room: chat.roomName,
           "Your name": chat.me.name,
+          Messages: `${all.length}, ${deleted} deleted`,
+          "Message clock": clock,
+          "Signaling address": info?.server.url,
           "Your id": chat.me.id,
-          "Connected to": count(snapshot.others.length, "person", "people"),
-          Messages: `${messages.length}, ${messages.filter((m) => m.deleted).length} deleted`,
-          "Message clock": snapshot.clock,
         }}
       />
-      {info?.links.map((link) => (
-        <LinkCard key={link.peer.id} link={link} />
-      ))}
     </div>
   )
 }
 
-function LinkCard({ link }: { link: LinkInfo }) {
-  const { peer, path, roundTripMs } = link
+function PeopleTile({ links }: { links: LinkInfo[] }) {
+  const connected = links.filter((link) => describeState(link).tone === "good")
+  const relayed = connected.filter(isRelayed).length
+  const isComplete = connected.length === links.length
+
   return (
-    <InfoCard
-      title={peer.name}
-      state={link.connection}
-      isGood={link.connection === "connected" && link.channel === "open"}
-      facts={{
-        "Data channel": link.channel,
-        ICE: link.ice,
-        "Called by": link.weCalled ? "you" : peer.name,
-        Path:
-          path &&
-          `${isRelay(path) ? "through a TURN server" : "direct"}, ${path.protocol.toUpperCase()}`,
-        "Your address": path && describeCandidate(path.local),
-        "Their address": path && describeCandidate(path.remote),
-        "Round trip":
-          roundTripMs === undefined
-            ? undefined
-            : `${roundTripMs.toFixed(0)} ms`,
-        Sent: traffic(link.messagesSent, link.bytesSent),
-        Received: traffic(link.messagesReceived, link.bytesReceived),
-      }}
-    />
+    <Tile
+      title="Participants"
+      note={`${connected.length - relayed} direct, ${relayed} through TURN`}
+    >
+      {links.length === 0 ? (
+        <span className="font-medium">Nobody else yet</span>
+      ) : (
+        <StateLabel tone={isComplete ? "good" : "waiting"}>
+          {connected.length} of {links.length} connected
+        </StateLabel>
+      )}
+    </Tile>
   )
 }
 
-type InfoCardProps = {
-  title: string
-  state?: string
-  isGood?: boolean
-  /** Facts without a value are not known yet. */
-  facts: Record<string, ReactNode>
-}
+type TileProps = { title: string; note: string; children: ReactNode }
 
-function InfoCard({ title, state, isGood, facts }: InfoCardProps) {
+function Tile({ title, note, children }: TileProps) {
   return (
-    <Card size="sm" role="group" aria-label={title}>
-      <CardHeader>
-        <CardTitle className="truncate">{title}</CardTitle>
-        {state && (
-          <CardAction>
-            <Badge variant={isGood ? "default" : "destructive"}>{state}</Badge>
-          </CardAction>
-        )}
-      </CardHeader>
-      <CardContent>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-          {Object.entries(facts).map(([name, value]) => (
-            <div key={name} className="contents">
-              <dt className="text-muted-foreground">{name}</dt>
-              <dd className="min-w-0 break-words tabular-nums">
-                {value ?? "–"}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </CardContent>
-    </Card>
+    <div
+      role="group"
+      aria-label={title}
+      className="flex items-center justify-between gap-x-3 gap-y-1 rounded-md border px-3 py-2 sm:flex-col sm:items-start"
+    >
+      <div className="sm:contents">
+        <p className="text-xs text-muted-foreground">{title}</p>
+        <p className="text-xs text-muted-foreground sm:order-last">{note}</p>
+      </div>
+      <div className="shrink-0">{children}</div>
+    </div>
   )
-}
-
-const isRelay = ({ local, remote }: NonNullable<LinkInfo["path"]>) =>
-  local === "relay" || remote === "relay"
-
-/** The kind of ICE candidate. The address itself stays hidden. */
-function describeCandidate(type: string) {
-  const meaning: Record<string, string | undefined> = {
-    host: "own network",
-    srflx: "public, found with STUN",
-    prflx: "found while connecting",
-    relay: "TURN server",
-  }
-  return `${type} (${meaning[type] ?? "unknown"})`
-}
-
-const count = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`
-
-function traffic(messages?: number, bytes?: number) {
-  if (messages === undefined || bytes === undefined) return
-  const size =
-    bytes < 1000 ? `${bytes} bytes` : `${(bytes / 1000).toFixed(1)} kB`
-  return `${count(messages, "event", "events")}, ${size}`
 }

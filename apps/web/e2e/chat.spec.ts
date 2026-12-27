@@ -165,9 +165,12 @@ test("dev mode shows the connections and the log, but no addresses", async ({
   const tools = ann.getByRole("complementary", { name: "Developer tools" })
   await expect(tools.getByRole("tab")).toHaveCount(0)
   await tools.getByRole("button", { name: "DEV mode" }).click()
-  const link = tools.getByRole("group", { name: "Bob" })
-  await expect(link.getByText("open", { exact: true })).toBeVisible()
-  await expect(link.getByText(/^direct, /)).toBeVisible()
+  await expect(tools.getByText("1 of 1 connected")).toBeVisible()
+
+  await tools.getByRole("tab", { name: /^Participants/ }).click()
+  const link = tools.getByRole("listitem", { name: "Bob" })
+  await expect(link.getByText("Connected", { exact: true })).toBeVisible()
+  await expect(link.getByText("Direct", { exact: true })).toBeVisible()
   await expect(link).not.toContainText(/\d+\.\d+\.\d+\.\d+/)
 
   await tools.getByRole("tab", { name: /^Log/ }).click()

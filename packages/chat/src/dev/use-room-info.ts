@@ -5,10 +5,12 @@ import type { Chat } from "../state/chat"
 const REFRESH_MS = 1000
 
 /** Asks the browser for its measurements every second, while this is on screen. */
-export function useRoomInfo(chat: Chat) {
+export function useRoomInfo(chat?: Chat) {
   const [info, setInfo] = useState<RoomInfo>()
 
   useEffect(() => {
+    setInfo(undefined)
+    if (!chat) return
     let isCurrent = true
     let timer: ReturnType<typeof setTimeout>
     const refresh = async () => {

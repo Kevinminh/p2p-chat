@@ -8,25 +8,33 @@ import {
 import { getLog, subscribeToLog } from "../log"
 import type { Chat } from "../state/chat"
 import { LogView } from "./log-view"
+import { ParticipantsView } from "./participants-view"
 import { StatusView } from "./status-view"
+import { useRoomInfo } from "./use-room-info"
 
 export function DevPanel({ chat }: { chat?: Chat }) {
   const entries = useSyncExternalStore(subscribeToLog, getLog)
+  const info = useRoomInfo(chat)
 
   return (
     <Tabs defaultValue="status" className="h-full gap-0">
-      <TabsList className="mx-3 mt-2 shrink-0" aria-label="Developer tools">
-        <TabsTrigger value="status">Status</TabsTrigger>
-        <TabsTrigger value="log">Log ({entries.length})</TabsTrigger>
-      </TabsList>
-      <TabsContent value="status" className="min-h-0 overflow-y-auto p-3">
-        {chat ? (
-          <StatusView chat={chat} />
-        ) : (
-          <p className="text-muted-foreground">
-            Join the chat to see the connections.
-          </p>
-        )}
+      <div className="shrink-0 border-b px-2">
+        <TabsList variant="line" className="h-9" aria-label="Developer tools">
+          <TabsTrigger value="status">Status</TabsTrigger>
+          <TabsTrigger value="participants">Participants</TabsTrigger>
+          <TabsTrigger value="log">
+            Log{" "}
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {entries.length}
+            </span>
+          </TabsTrigger>
+        </TabsList>
+      </div>
+      <TabsContent value="status" className="min-h-0 overflow-y-auto">
+        {chat ? <StatusView chat={chat} info={info} /> : <NotJoined />}
+      </TabsContent>
+      <TabsContent value="participants" className="min-h-0 overflow-y-auto">
+        {chat ? <ParticipantsView links={info?.links ?? []} /> : <NotJoined />}
       </TabsContent>
       <TabsContent value="log" className="min-h-0 overflow-y-auto">
         <LogView entries={entries} />
@@ -34,3 +42,9 @@ export function DevPanel({ chat }: { chat?: Chat }) {
     </Tabs>
   )
 }
+
+const NotJoined = () => (
+  <p className="p-4 text-muted-foreground">
+    Join the chat to see the connections.
+  </p>
+)
