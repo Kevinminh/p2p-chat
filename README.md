@@ -175,8 +175,9 @@ One message that is sent, edited and then deleted looks like this:
 An edit sends the complete new text, with a `rev` that goes up by one. A delete only
 sends the `id`: everyone empties the text and keeps the row, marked as deleted.
 
-- **Who sent it** is not in the event. The receiver knows it from the channel, so
-  nobody can edit or delete someone else's message with these events.
+- **Who sent it** is not in the event. The receiver knows it from the channel, and
+  ignores an edit or delete of a message from someone else. This trusts the id that each
+  browser gives itself, see [known issues](#trade-offs-and-known-issues).
 - **Order** comes from `clock`, a counter that goes up with every message, with the
   `id` to break a tie. `sentAt` is only shown, because computer clocks disagree.
 - **Delivered** means that the other browser said so. It answers every message, edit and
@@ -311,7 +312,7 @@ would not depend on me remembering it:
   shows that it is the same one, and the newest edit wins.
 - **An edit and a delete cross.** The delete always wins.
 - **Someone sends nonsense, or tries to change your message.** Everything that comes in
-  is checked, and you can only change messages that came from your own connection.
+  is checked, and an edit or delete only counts when it comes from the author's id.
 
 ## Trade-offs and known issues
 
@@ -330,6 +331,10 @@ would not depend on me remembering it:
   two browsers. The signaling server passes on the keys that they check each other with,
   so a dishonest server could put itself in between.
 - **No sign-in.** Anyone who knows the name of a room can join it, with any name.
+- **An id proves nothing.** Every browser picks its own id, and everyone in the room can
+  see it. Someone who changes the code in their browser can join with your id, take your
+  place, and edit or delete your messages. Sign-in would solve that, if the server
+  decided which id belongs to whom.
 - **Anyone can start the demo outage** in DEV mode. That is fine for a demo, but not for a
   product. It ends by itself after two minutes.
 - **Searching the page** with the browser only finds the rows that are drawn,
