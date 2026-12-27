@@ -1,6 +1,7 @@
 import type { Peer } from "@workspace/protocol/room"
-import type { Preview } from "@workspace/protocol/link-preview"
+import { previewSchema, type Preview } from "@workspace/protocol/link-preview"
 import type { JoinRoom } from "../rtc/room"
+import { warn } from "../log"
 import { newId } from "../new-id"
 import { firstLink } from "./links"
 import { logEvent } from "./log"
@@ -159,7 +160,11 @@ export function createChat(
     const link = firstLink(text)
     if (!link || current || !getPreview) return
     const preview = await getPreview(link).catch(() => undefined)
-    if (preview) publish({ type: "preview", id, rev, preview })
+    if (!preview) return
+    // The others check it too, and then only we would see the card.
+    if (!previewSchema.safeParse(preview).success)
+      return warn("data channel", "ignored a preview that is not valid")
+    publish({ type: "preview", id, rev, preview })
   }
 
   /** You can only change your own messages, and not after deleting them. */

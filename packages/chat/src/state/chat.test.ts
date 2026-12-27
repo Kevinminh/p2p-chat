@@ -280,3 +280,12 @@ test("a message arrives without a preview when the server doesn't answer", async
   expect(screen(bob)).toContain("Ann: https://a.example")
   expect(previewOf(bob)).toBeUndefined()
 })
+
+test("nobody sees a preview that the others would refuse", async () => {
+  const { join } = setup(async () => ({ title: "x".repeat(201) }))
+  const [ann, bob] = [join("Ann"), join("Bob")]
+  ann.send("https://a.example")
+  await later()
+  expect(previewOf(ann)).toBeUndefined()
+  expect(previewOf(bob)).toBeUndefined()
+})
