@@ -35,8 +35,9 @@ export type ChatSnapshot = ChatState & {
 }
 export type Chat = ReturnType<typeof createChat>
 
-/** Keeps one part of the history below the size limit of a data channel. */
+/** In bytes. Chrome refuses to send more than 256 kB at once. */
 const HISTORY_PART = 100_000
+const bytes = new TextEncoder()
 
 /** Say that you are typing at most this often. */
 const TYPING_EVERY_MS = 2000
@@ -140,7 +141,7 @@ export function createChat(
     let part: Message[] = []
     let size = 0
     for (const message of Object.values(snapshot.messages)) {
-      const length = JSON.stringify(message).length
+      const { length } = bytes.encode(JSON.stringify(message))
       if (part.length > 0 && size + length > HISTORY_PART) {
         sendTo(peer, { type: "history", messages: part })
         part = []

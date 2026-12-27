@@ -7,6 +7,9 @@ type Options = Parameters<JoinRoom>[0]
 
 type GetPreview = Parameters<typeof createChat>[3]
 
+/** Chrome refuses to send more bytes than this at once. */
+const MAX_SEND = 256 * 1024
+
 /** A room without WebRTC, that people can join. */
 function setup(getPreview?: GetPreview) {
   const members: Options[] = []
@@ -20,6 +23,8 @@ function setup(getPreview?: GetPreview) {
         me = options
         return {
           send(data, to) {
+            if (new TextEncoder().encode(data).length > MAX_SEND)
+              throw new Error("too large for a data channel")
             for (const other of members)
               if (other !== me && (!to || to === other.me.id))
                 other.onData(me.me, data)
@@ -148,6 +153,15 @@ test("a newcomer gets a long history, also from people who left", () => {
 
   cat.send("thanks")
   expect(screen(bob).at(-1)).toBe("Cat: thanks")
+})
+
+test("the history also fits when every letter takes several bytes", () => {
+  const { join } = setup()
+  const ann = join("Ann")
+  for (let i = 1; i <= 60; i++) ann.send("漢".repeat(1990) + i)
+  const bob = join("Bob")
+  expect(screen(bob)).toHaveLength(60)
+  expect(ann.getSnapshot().others).toEqual([bob.me])
 })
 
 test("typing shows for the others, and ends by itself or with the message", () => {
