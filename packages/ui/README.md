@@ -1,7 +1,7 @@
 # @workspace/ui
 
-The shared [shadcn/ui](https://ui.shadcn.com) components, built with
-[UI SDK](https://ui-sdk.dev) and Tailwind 4. They know nothing about chat.
+The shared components, built with [UI SDK](https://ui-sdk.dev) and Tailwind 4. They know
+nothing about chat.
 
 The core of UI SDK (`@ui-sdk/core`) is framework-agnostic and holds the behavior. These
 components use its React adapter (`@ui-sdk/react`), so they are for React only. UI SDK is
@@ -21,17 +21,6 @@ Then import what you need, each from its own file:
 import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 ```
-
-## Add a component
-
-In the root folder:
-
-```bash
-pnpm dlx shadcn@latest add dialog -c packages/ui
-```
-
-The file lands in `src/components`. It is ordinary code from then on, so you can change
-it. Running `add` again for the same component can overwrite those changes.
 
 ## What is here
 

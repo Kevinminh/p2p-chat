@@ -84,7 +84,7 @@ Ann ═══════════════ WebRTC data channel ═══�
 | `packages/chat/src/state/chat.ts`  | Ties the rules to the connections                |
 | `packages/chat/src/components`     | The panel                                        |
 | `packages/protocol`                | Every message type, and checking what comes in   |
-| `packages/ui`                      | Shared shadcn/ui components, built with UI SDK   |
+| `packages/ui`                      | Shared components, built with UI SDK             |
 
 `packages/protocol` has one file for each subject: `room.ts` (people, joining),
 `signaling.ts` (connection setup) and `chat.ts` (what browsers send each other). A
@@ -92,11 +92,11 @@ change there is a type error in every app that has to follow.
 
 ## Components
 
-The components are from [shadcn/ui](https://ui.shadcn.com) and are built with
-[UI SDK](https://ui-sdk.dev). The behavior, such as keyboard use, focus, and opening
-and closing, lives in the core of UI SDK, which is framework-agnostic: it has adapters
-for React, Vue, Svelte, Solid, Angular and web components. We use the React adapter, so
-our own components are React components. UI SDK is in beta, so its version is pinned.
+The components are built with [UI SDK](https://ui-sdk.dev). The behavior, such as
+keyboard use, focus, and opening and closing, lives in the core of UI SDK, which is
+framework-agnostic: it has adapters for React, Vue, Svelte, Solid, Angular and web
+components. We use the React adapter, so our own components are React components. UI SDK
+is in beta, so its version is pinned.
 
 ## Use the chat in another app
 
@@ -130,8 +130,8 @@ import { ChatRoom } from "@workspace/chat"
 
 ## Many messages
 
-The list is virtualized with TanStack Virtual, inside the Message Scroller of
-shadcn/ui: only the rows around the screen are in the page. To see it work, press
+The list is virtualized with TanStack Virtual, inside the `MessageScroller` of
+`packages/ui`: only the rows around the screen are in the page. To see it work, press
 the plus button and choose "Add 10,000 demo messages". A bar then shows how many
 rows are drawn. The demo messages exist in your own window only.
 
