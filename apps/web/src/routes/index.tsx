@@ -18,7 +18,12 @@ function App() {
 
   return (
     <main className="h-dvh">
-      <ChatRoom roomName={room} signalingUrl={signalingUrl()} {...demo} />
+      <ChatRoom
+        roomName={room}
+        signalingUrl={signalingUrl()}
+        devTools
+        {...demo}
+      />
     </main>
   )
 }

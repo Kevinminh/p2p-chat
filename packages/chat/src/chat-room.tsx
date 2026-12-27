@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react"
 import { cn } from "@workspace/ui/lib/utils"
 import { JoinForm } from "./components/join-form"
+import { DevTools } from "./dev/dev-tools"
 import type { ChatExtras } from "./extras"
 import { joinRoom } from "./rtc/room"
 import { createChat, type Chat } from "./state/chat"
@@ -14,6 +15,8 @@ export type ChatRoomProps = ChatExtras & {
   roomName: string
   /** The WebSocket address of the signaling server. */
   signalingUrl: string
+  /** A button in the corner that opens the connection details and the log. */
+  devTools?: boolean
 }
 
 /**
@@ -25,7 +28,9 @@ export function ChatRoom(props: ChatRoomProps) {
   return <Room key={`${props.signalingUrl} ${props.roomName}`} {...props} />
 }
 
-function Room({ roomName, signalingUrl, ...extras }: ChatRoomProps) {
+function Room(props: ChatRoomProps) {
+  const { roomName, signalingUrl, devTools, ...extras } = props
+
   // The tab remembers who joined, so a refresh goes straight back into the room.
   // Other tabs have their own storage, so they can join with another name.
   const storageKey = `joined:${roomName}`
@@ -57,24 +62,25 @@ function Room({ roomName, signalingUrl, ...extras }: ChatRoomProps) {
     setName(null)
   }
 
-  if (name && !chat) return null
-
   return (
-    <div
-      className={cn(
-        "bg-backdrop flex size-full items-center justify-center",
-        chat ? "sm:max-md:p-6" : "overflow-y-auto p-4"
-      )}
-    >
-      {chat ? (
-        <div className="flex size-full flex-col overflow-hidden bg-card text-card-foreground sm:max-md:h-196 sm:max-md:max-h-full sm:max-md:w-96 sm:max-md:rounded-[10px] sm:max-md:shadow-lg">
-          <Suspense>
-            <ChatPanel chat={chat} onLeave={leave} {...extras} />
-          </Suspense>
-        </div>
-      ) : (
-        <JoinForm roomName={roomName} onJoin={join} />
-      )}
+    <div className="flex size-full flex-col">
+      <div
+        className={cn(
+          "bg-backdrop flex min-h-0 w-full flex-1 items-center justify-center",
+          chat ? "sm:max-md:p-6" : "overflow-y-auto p-4"
+        )}
+      >
+        {chat ? (
+          <div className="flex size-full flex-col overflow-hidden bg-card text-card-foreground sm:max-md:h-196 sm:max-md:max-h-full sm:max-md:w-96 sm:max-md:rounded-[10px] sm:max-md:shadow-lg">
+            <Suspense>
+              <ChatPanel chat={chat} onLeave={leave} {...extras} />
+            </Suspense>
+          </div>
+        ) : (
+          !name && <JoinForm roomName={roomName} onJoin={join} />
+        )}
+      </div>
+      {devTools && <DevTools chat={chat} />}
     </div>
   )
 }

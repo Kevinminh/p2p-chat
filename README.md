@@ -161,9 +161,13 @@ JSON over one reliable, ordered data channel for each pair of people, defined in
   with the names of the people and the room. In Coolify, that is the runtime log.
 - **The browser console** shows every event on the data channels, with its type,
   sender and content, and the steps of each WebRTC connection.
+- **DEV mode**, the button in the bottom right corner of the web app, shows the same log
+  on the page. It also shows how each connection is doing: its state, who called, if the
+  path is direct, the round trip, and how much was sent.
 
 The server log can't show who typed or sent what, because messages never pass
-through a server. Network addresses are left out of it on purpose.
+through a server. Network addresses are left out of the logs and DEV mode on purpose,
+because people share their screens.
 
 ## Tests
 

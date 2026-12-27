@@ -152,3 +152,32 @@ test("10,000 demo messages stay fast, and stay in one window", async ({
   await expect(cat.getByRole("article")).toHaveCount(2)
   await expect(bob.getByRole("article")).toHaveCount(2)
 })
+
+test("dev mode shows the connections and the log, but no addresses", async ({
+  browser,
+}) => {
+  const room = crypto.randomUUID()
+  const ann = await join(browser, room, "Ann")
+  const bob = await join(browser, room, "Bob")
+  await isWith(ann, 2)
+  await send(bob, "Hi Ann")
+
+  const tools = ann.getByRole("complementary", { name: "Developer tools" })
+  await expect(tools.getByRole("tab")).toHaveCount(0)
+  await tools.getByRole("button", { name: "DEV mode" }).click()
+  const link = tools.getByRole("group", { name: "Bob" })
+  await expect(link.getByText("open", { exact: true })).toBeVisible()
+  await expect(link.getByText(/^direct, /)).toBeVisible()
+  await expect(link).not.toContainText(/\d+\.\d+\.\d+\.\d+/)
+
+  await tools.getByRole("tab", { name: /^Log/ }).click()
+  await tools.getByText("message received from Bob").click()
+  await expect(tools.getByText('"text": "Hi Ann"')).toBeVisible()
+  await expect(tools).not.toContainText(/\d+\.\d+\.\d+\.\d+/)
+
+  // The chat still works with the panel open, and also on a phone.
+  await ann.setViewportSize({ width: 390, height: 700 })
+  await ann.getByPlaceholder("Write to everyone").fill("Hi Bob")
+  await ann.getByRole("button", { name: "Send" }).click()
+  await expect(messages(bob).getByText("Hi Bob")).toBeVisible()
+})

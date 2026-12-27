@@ -38,6 +38,10 @@ export const Page = () => (
 | `roomName`     | Everyone who gives the same name ends up in the same chat |
 | `signalingUrl` | The WebSocket address of the signaling server             |
 
+Add `devTools` to get a button in the bottom right corner. It opens a panel with the
+state of every connection and a log of what happens. The panel is only downloaded when
+someone opens it, and without `devTools` there is no button.
+
 You can also add things of your own. All three are optional:
 
 | Prop               | Meaning                                                                 |
@@ -88,6 +92,8 @@ In React, read the state with
 | `src/state/state.ts` | The chat rules, as pure functions               |
 | `src/state/chat.ts`  | Ties the rules to the connections               |
 | `src/rtc/room.ts`    | WebRTC and the WebSocket. Knows nothing of chat |
+| `src/log.ts`         | The log, for the console and the dev panel      |
+| `src/dev`            | The dev panel                                   |
 | `src/components`     | The panel and its parts                         |
 
 ## Test it
