@@ -37,6 +37,7 @@ HTTPS needs an address that starts with `wss://`.
 | `src/styles.css`       | Imports the styles of the two packages             |
 | `e2e/chat.spec.ts`     | Browser tests of the whole chat, with real WebRTC  |
 | `e2e/connect.spec.ts`  | Browser tests of connecting when the timing is bad |
+| `scripts/simulate.ts`  | Simulated people who join the chat                 |
 
 The page is not rendered on the server, because WebRTC only exists in a browser.
 

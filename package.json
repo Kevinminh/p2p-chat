@@ -6,6 +6,7 @@
     "build": "turbo build",
     "dev": "turbo dev",
     "test": "turbo test",
+    "simulate": "pnpm --filter web --silent simulate",
     "lint": "turbo lint",
     "format": "turbo format",
     "typecheck": "turbo typecheck"
