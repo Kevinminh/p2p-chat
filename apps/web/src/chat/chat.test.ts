@@ -1,0 +1,127 @@
+import { expect, test, vi } from "vitest"
+import type { JoinRoom } from "@/rtc/room"
+import { createChat, type Chat } from "./chat"
+import { timeline } from "./state"
+
+type Options = Parameters<JoinRoom>[0]
+
+/** A room without WebRTC. Returns a function that adds a person to it. */
+function setup() {
+  const members: Options[] = []
+
+  return (name: string) => {
+    let me!: Options
+    const chat = createChat(name, "standup", (options) => {
+      me = options
+      return {
+        send(data, to) {
+          for (const other of members)
+            if (other !== me && (!to || to === other.me.id))
+              other.onData(me.me, data)
+        },
+        leave() {
+          members.splice(members.indexOf(me), 1)
+          for (const other of members) other.onLeave(me.me)
+        },
+      }
+    })
+
+    const others = [...members]
+    members.push(me)
+    for (const other of others) {
+      me.onJoin(other.me, true)
+      other.onJoin(me.me, false)
+    }
+    return chat
+  }
+}
+
+/** What a person sees, one line for each row. */
+const screen = (chat: Chat) =>
+  timeline(chat.getSnapshot()).map((item) => {
+    if (item.kind === "notice") return item.notice.text
+    const { author, text, rev, deleted } = item.message
+    if (deleted) return `${author.name}: deleted`
+    return `${author.name}: ${text}${rev ? " (edited)" : ""}`
+  })
+
+const lastId = (chat: Chat) =>
+  timeline(chat.getSnapshot()).findLast((item) => item.kind === "message")!.id
+
+test("everyone gets a message, its edit and its delete", () => {
+  const join = setup()
+  const [ann, bob, cat] = [join("Ann"), join("Bob"), join("Cat")]
+
+  ann.send("  helo  ")
+  for (const chat of [ann, bob, cat])
+    expect(screen(chat)).toContain("Ann: helo")
+
+  ann.edit(lastId(ann), "hello")
+  for (const chat of [ann, bob, cat])
+    expect(screen(chat)).toContain("Ann: hello (edited)")
+
+  ann.remove(lastId(ann))
+  for (const chat of [ann, bob, cat])
+    expect(screen(chat)).toContain("Ann: deleted")
+})
+
+test("you can't change someone else's message", () => {
+  const join = setup()
+  const [ann, bob] = [join("Ann"), join("Bob")]
+  ann.send("mine")
+  bob.remove(lastId(bob))
+  expect(screen(ann)).toContain("Ann: mine")
+  expect(screen(bob)).toContain("Ann: mine")
+})
+
+test("an empty message is not sent", () => {
+  const join = setup()
+  const [ann, bob] = [join("Ann"), join("Bob")]
+  ann.send("   ")
+  expect(screen(bob)).toEqual([])
+})
+
+test("people see who joins and leaves", () => {
+  const join = setup()
+  const ann = join("Ann")
+  const bob = join("Bob")
+  expect(ann.getSnapshot().others).toEqual([bob.me])
+  expect(bob.getSnapshot().others).toEqual([ann.me])
+
+  bob.leave()
+  expect(ann.getSnapshot().others).toEqual([])
+  // Bob was the newcomer, so Bob is not told that Ann joined.
+  expect(screen(ann)).toEqual(["Bob joined", "Bob left"])
+  expect(screen(bob)).toEqual([])
+})
+
+test("a newcomer gets a long history, also from people who left", () => {
+  const join = setup()
+  const [ann, bob] = [join("Ann"), join("Bob")]
+  for (let i = 1; i <= 50; i++) ann.send(`message ${i}`)
+  ann.leave()
+
+  const cat = join("Cat")
+  expect(screen(cat)).toHaveLength(50)
+  expect(screen(cat)[49]).toBe("Ann: message 50")
+
+  cat.send("thanks")
+  expect(screen(bob).at(-1)).toBe("Cat: thanks")
+})
+
+test("typing shows for the others, and ends by itself or with the message", () => {
+  vi.useFakeTimers()
+  const join = setup()
+  const [ann, bob] = [join("Ann"), join("Bob")]
+
+  ann.typing()
+  expect(bob.getSnapshot().typing).toEqual([ann.me])
+  expect(ann.getSnapshot().typing).toEqual([])
+  vi.advanceTimersByTime(5000)
+  expect(bob.getSnapshot().typing).toEqual([])
+
+  ann.typing()
+  ann.send("done")
+  expect(bob.getSnapshot().typing).toEqual([])
+  vi.useRealTimers()
+})
