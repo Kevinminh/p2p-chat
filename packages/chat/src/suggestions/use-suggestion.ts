@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react"
-import type { Action, Suggestion } from "@workspace/protocol/suggestion"
+import {
+  isAction,
+  type Action,
+  type Suggestion,
+} from "@workspace/protocol/suggestion"
 import { log, warn } from "../log"
 import { setProgress, type Check } from "./progress"
 
@@ -71,6 +75,11 @@ async function ask(
       return { text, ms: ms(), error }
     }
     const answer: Suggestion = await response.json()
+    // After an update, the server can know more than a tab that is still open.
+    if (answer.action && !isAction(answer.action)) {
+      const error = "The server sent a suggestion this chat doesn't know"
+      return { text, ms: ms(), error }
+    }
     return { text, ms: ms(), answer }
   } catch {
     return { text, ms: ms(), error: "The server didn't answer" }

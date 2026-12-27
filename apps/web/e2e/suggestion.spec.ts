@@ -93,3 +93,42 @@ test("a suggestion follows what you write, until you turn it off", async ({
   await page.waitForTimeout(1000)
   expect(asked).toEqual([])
 })
+
+test("an action from a newer server doesn't break an older chat", async ({
+  page,
+}) => {
+  await page.route("/api/suggest-action", (route) =>
+    route.fulfill({
+      json: {
+        action: /song/.test(route.request().postData()!)
+          ? "play_music"
+          : undefined,
+        why: {
+          model: "jev-test",
+          probabilities: { play_music: 0.6, only_a_message: 0.4 },
+          minProbability: 0.7,
+          tokens: 985,
+          ms: 180,
+        },
+      },
+    })
+  )
+  await page.goto(`/?room=${crypto.randomUUID()}`)
+  await page.getByLabel("Your name").fill("Ann")
+  await page.getByRole("button", { name: "Join the chat" }).click()
+  await page.getByRole("button", { name: "DEV mode" }).click()
+  await page.getByRole("tab", { name: "Jev" }).click()
+  const jev = page.getByRole("tabpanel", { name: "Jev" })
+  const input = page.getByPlaceholder("Write to everyone")
+
+  await input.fill("Let's play a song")
+  await expect(
+    jev.getByText("a suggestion this chat doesn't know")
+  ).toBeVisible()
+  await input.fill("Or something else")
+  await expect(jev.getByRole("listitem").first()).toHaveText(/play_music.*60%/)
+  await input.press("Enter")
+  await expect(
+    page.getByRole("article").getByText("Or something else")
+  ).toBeVisible()
+})

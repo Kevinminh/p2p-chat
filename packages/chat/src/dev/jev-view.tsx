@@ -1,5 +1,9 @@
 import { useSyncExternalStore } from "react"
-import type { Option, Suggestion } from "@workspace/protocol/suggestion"
+import {
+  isAction,
+  type Option,
+  type Suggestion,
+} from "@workspace/protocol/suggestion"
 import { usePreference } from "@workspace/ui/components/preferences"
 import { cn } from "@workspace/ui/lib/utils"
 import {
@@ -128,7 +132,12 @@ const rank = ({ why }: Suggestion) =>
     ([, a], [, b]) => b - a
   )
 
+/** A newer server can have options that are not in this version yet. */
 const labelOf = (option: Option) =>
-  option === "only_a_message" ? "Only a message" : LOOKS[option].label
+  option === "only_a_message"
+    ? "Only a message"
+    : isAction(option)
+      ? LOOKS[option].label
+      : String(option)
 
 const percent = (probability: number) => `${Math.round(probability * 100)}%`
