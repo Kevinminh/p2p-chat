@@ -1,0 +1,17 @@
+# The same two images on your own computer: http://localhost:3000
+services:
+  web:
+    build:
+      context: .
+      target: web
+    init: true
+    ports:
+      - "3000:3000"
+
+  signaling:
+    build:
+      context: .
+      target: signaling
+    init: true
+    ports:
+      - "8787:8787"

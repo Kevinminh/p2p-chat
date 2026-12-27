@@ -1,0 +1,47 @@
+# For a server where a proxy, such as the one in Coolify, handles the domains and
+# HTTPS. That is why no ports are published. To run it on your own computer, use
+# docker-compose.local.yaml.
+services:
+  web:
+    build:
+      context: .
+      target: web
+      args:
+        # The public address of the signaling service: wss://signaling.example.com
+        VITE_SIGNALING_URL: ${VITE_SIGNALING_URL:?}
+    init: true
+    restart: unless-stopped
+    expose:
+      - "3000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - 'fetch("http://127.0.0.1:3000").then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))'
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # Rooms live in memory, so run exactly one of these.
+  signaling:
+    build:
+      context: .
+      target: signaling
+    init: true
+    restart: unless-stopped
+    environment:
+      PORT: "8787"
+    expose:
+      - "8787"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - 'const s = new WebSocket("ws://127.0.0.1:8787"); s.onopen = () => process.exit(0); s.onerror = () => process.exit(1)'
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
