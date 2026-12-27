@@ -20,10 +20,12 @@ import { PersonAvatar } from "./person-avatar"
 export function JoinForm({
   roomName,
   hasLinkPreviews,
+  hasSuggestions,
   onJoin,
 }: {
   roomName: string
   hasLinkPreviews: boolean
+  hasSuggestions: boolean
   onJoin: (name: string) => void
 }) {
   const [draft, setDraft] = useState("")
@@ -43,10 +45,11 @@ export function JoinForm({
           <h1>{roomName}</h1>
         </CardTitle>
         <CardDescription className="text-balance">
-          Messages go straight to the people in the room. No server reads or
-          keeps them.
+          Messages go straight to the people in the room.
           {hasLinkPreviews &&
-            " Only the links you send go to our server, to make a preview."}
+            " Links you send also go to our server, to make a preview."}
+          {hasSuggestions &&
+            " While you write, your text goes to our server and to Jev, an AI service, to suggest actions. You can turn that off in the chat."}
         </CardDescription>
       </CardHeader>
       <CardContent>

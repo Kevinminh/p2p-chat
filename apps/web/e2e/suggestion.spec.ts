@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-test("a suggestion needs your permission, and follows what you write", async ({
+test("a suggestion follows what you write, until you turn it off", async ({
   page,
 }) => {
   const asked: string[] = []
@@ -14,20 +14,15 @@ test("a suggestion needs your permission, and follows what you write", async ({
     return route.fulfill({ json: { action } })
   })
   await page.goto(`/?room=${crypto.randomUUID()}`)
+  await expect(page.getByText("your text goes to our server")).toBeVisible()
   await page.getByLabel("Your name").fill("Ann")
   await page.getByRole("button", { name: "Join the chat" }).click()
   const input = page.getByPlaceholder("Write to everyone")
   const suggestion = page.getByRole("button", { name: /Create a document/ })
   const text = "I will create a document right away!"
 
-  // Off at the start, so nothing leaves the browser.
+  // On from the start. It asks once, and not for every letter.
   await input.pressSequentially(text)
-  await page.waitForTimeout(1000)
-  expect(asked).toEqual([])
-
-  await page.getByRole("button", { name: "Suggestions, off" }).click()
-  await page.getByRole("switch", { name: "Suggest actions" }).click()
-  await page.keyboard.press("Escape")
   await expect(suggestion).toBeVisible()
   expect(asked).toEqual([text])
 
@@ -52,4 +47,20 @@ test("a suggestion needs your permission, and follows what you write", async ({
   await expect(
     page.getByRole("article").getByText("Another document")
   ).toBeVisible()
+
+  // Turned off, nothing leaves the browser, also after a reload.
+  isDown = false
+  await page.getByRole("button", { name: "Suggestions, on" }).click()
+  await page.getByRole("switch", { name: "Suggest actions" }).click()
+  await page.keyboard.press("Escape")
+  asked.length = 0
+  await input.fill(text)
+  await page.waitForTimeout(1000)
+  await page.reload()
+  await expect(
+    page.getByRole("button", { name: "Suggestions, off" })
+  ).toBeVisible()
+  await input.fill(text)
+  await page.waitForTimeout(1000)
+  expect(asked).toEqual([])
 })

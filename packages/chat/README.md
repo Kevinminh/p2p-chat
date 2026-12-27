@@ -42,8 +42,9 @@ Add `linkPreviewUrl` to show a card under messages with a link. It is the addres
 endpoint that takes `{ url }` and answers with a `PageInfo` from `packages/protocol`, such
 as the one in `apps/web/src/routes/api/link-preview.ts`.
 
-Add `suggestionsUrl` to suggest an action while someone writes, once they turn that on. It
-takes `{ text }` and answers with a `Suggestion` from `packages/protocol`.
+Add `suggestionsUrl` to suggest an action while someone writes. It is on until they turn
+it off, and the join screen says where the text goes. The endpoint takes `{ text }` and
+answers with a `Suggestion` from `packages/protocol`.
 
 Add `devTools` to get a button in the bottom right corner. It opens a panel with the
 state of every connection and a log of what happens. The panel is only downloaded when

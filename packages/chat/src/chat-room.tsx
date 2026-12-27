@@ -90,6 +90,7 @@ function Room(props: ChatRoomProps) {
             <JoinForm
               roomName={roomName}
               hasLinkPreviews={linkPreviewUrl !== undefined}
+              hasSuggestions={extras.suggestionsUrl !== undefined}
               onJoin={join}
             />
           )

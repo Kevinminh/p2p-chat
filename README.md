@@ -3,8 +3,8 @@
 A chat panel for a meeting. Messages go straight from browser to browser over
 WebRTC data channels. A small signaling server introduces people to each other
 and never sees a message. The web server gets the addresses of links, to
-[make the previews](#link-previews), and what you write only if you turn on
-[suggestions](#suggestions-while-you-write).
+[make the previews](#link-previews), and what you write, to
+[suggest actions](#suggestions-while-you-write), until you turn that off.
 
 **Try it live: https://p2p-chat.notert.io/**. Open it in two windows and join with
 different names.
@@ -195,10 +195,10 @@ and six options, five actions and "only a message", and answers how likely each 
 suggestion shows from 70%. In a test with 30 drafts in English and Norwegian, all answers
 were right, after about 0.2 seconds.
 
-- **It is off until you turn it on**, with the sparkles button. The draft then goes to our
-  web server and to TypeSafe before you press Send. That breaks the idea that messages stay
-  between the people in the room, so each person decides for themselves. Our server
-  doesn't keep or log the text.
+- **It is on from the start, and you can turn it off** with the sparkles button. While it is
+  on, the draft goes to our web server and to TypeSafe before you press Send. So what you
+  write doesn't stay between the people in the room, and the join screen says so. Our
+  server doesn't keep or log the text.
 - **It asks when you pause**, not for every letter, and ignores answers to a text that has
   changed since. The server allows a fixed number of questions a minute, because anyone can
   call it and each one costs a little.

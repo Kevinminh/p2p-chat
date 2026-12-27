@@ -12,7 +12,7 @@ export type ChatExtras = {
   menuItems?: MenuItem[]
   /** Shown above the messages. */
   renderListHeader?: (rows: RowCount) => ReactNode
-  /** Where to ask which action fits a draft. Each person has to turn it on. */
+  /** Where to ask which action fits a draft. Each person can turn it off. */
   suggestionsUrl?: string
   /** A menu to choose a theme. It needs a `ThemeProvider` around the app. */
   themes?: boolean

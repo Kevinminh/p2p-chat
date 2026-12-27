@@ -3,10 +3,10 @@ import {
   createPreference,
 } from "@workspace/ui/components/preferences"
 
-/** Off until someone turns it on, because it sends what they write to a server. */
+/** It sends what someone writes to a server, so each person can turn it off. */
 export const suggestions = createPreference({
   values: ["off", "on"],
-  defaultValue: "off",
+  defaultValue: "on",
   attribute: "data-suggestions",
   storage: createLocalStorage("chat-suggestions"),
 })
