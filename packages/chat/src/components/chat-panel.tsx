@@ -13,8 +13,8 @@ import {
   TabsList,
   TabsTrigger,
 } from "@workspace/ui/components/tabs"
-import type { Chat } from "@/chat/chat"
-import { makeDemoMessages } from "@/chat/demo-messages"
+import type { Chat } from "../state/chat"
+import { makeDemoMessages } from "../state/demo-messages"
 import type { Message } from "@workspace/protocol/chat"
 import { Composer } from "./composer"
 import { MessageList } from "./message-list"
@@ -36,18 +36,14 @@ const DEMO_COUNT = 10_000
 const tabStyle =
   "h-full text-base font-semibold text-foreground data-active:text-primary!"
 
+export type ChatPanelProps = { chat: Chat; onLeave: () => void }
+
 /**
  * Narrow: the tabs of the mockup. Wide: participants in a sidebar next to the
  * chat. The chat keeps its place in the tree, so resizing the window doesn't
  * lose a half-written message.
  */
-export function ChatPanel({
-  chat,
-  onLeave,
-}: {
-  chat: Chat
-  onLeave: () => void
-}) {
+export function ChatPanel({ chat, onLeave }: ChatPanelProps) {
   const snapshot = useSyncExternalStore(chat.subscribe, chat.getSnapshot)
   // These live here and not in the chat, so they can't reach anyone else.
   const [demoMessages, setDemoMessages] = useState<Message[]>([])

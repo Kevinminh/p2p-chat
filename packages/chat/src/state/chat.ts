@@ -1,5 +1,5 @@
 import type { Peer } from "@workspace/protocol/room"
-import type { JoinRoom } from "@/rtc/room"
+import type { JoinRoom } from "../rtc/room"
 import { logEvent } from "./log"
 import {
   decode,

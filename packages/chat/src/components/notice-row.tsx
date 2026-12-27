@@ -1,5 +1,5 @@
 import { memo } from "react"
-import type { Notice } from "@/chat/state"
+import type { Notice } from "../state/state"
 import { Time } from "./time"
 
 export const NoticeRow = memo(function Row({ notice }: { notice: Notice }) {

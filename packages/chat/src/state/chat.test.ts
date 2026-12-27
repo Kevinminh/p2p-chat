@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest"
-import type { JoinRoom } from "@/rtc/room"
+import type { JoinRoom } from "../rtc/room"
 import { createChat, type Chat } from "./chat"
 import { timeline } from "./state"
 

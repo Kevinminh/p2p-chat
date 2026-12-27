@@ -8,9 +8,9 @@ import {
   MessageScrollerViewport,
 } from "@workspace/ui/components/message-scroller"
 import { cn } from "@workspace/ui/lib/utils"
-import type { Chat } from "@/chat/chat"
+import type { Chat } from "../state/chat"
 import type { Message } from "@workspace/protocol/chat"
-import { timeline, type ChatState, type TimelineItem } from "@/chat/state"
+import { timeline, type ChatState, type TimelineItem } from "../state/state"
 import { DeleteDialog } from "./delete-dialog"
 import { DemoBar } from "./demo-bar"
 import { MessageRow } from "./message-row"
