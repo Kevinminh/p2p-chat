@@ -248,6 +248,19 @@ The further a test is from the rules, the slower it is, so there are fewer of th
 Not covered: Safari, Firefox, real phones, and two different networks. Those I can only
 try by hand.
 
+#### When the tests should run
+
+Today I run the tests by hand, and nothing stops a change that breaks them. Ideally, that
+would not depend on me remembering it:
+
+- **GitHub Actions on every pull request.** A workflow runs all the tests, and a branch
+  rule on `main` requires them to pass, so a pull request with a failing test can't be
+  merged.
+- **A pre-commit hook, if GitHub Actions isn't available.** With a tool such as Husky, the
+  unit and integration tests run before each commit. The browser tests are too slow for
+  that. It is a weaker check, because it runs on each person's computer and can be skipped
+  with `git commit --no-verify`.
+
 ## Edge cases
 
 **Connecting**
@@ -359,8 +372,9 @@ What I would do with more time. The most important ones come first in each group
 
 **Development**
 
-- **Checks before every deployment.** Each push to `main` goes live. The tests should run
-  first, and stop the deployment if one fails.
+- **Tests on every pull request**, as described under
+  [When the tests should run](#when-the-tests-should-run). Each push to `main` goes live,
+  so this would also keep a failing test from being deployed.
 - **Tests in Safari and Firefox, and with a screen reader.** There are labels and keyboard
   controls, but so far the tests only run in Chrome.
 - **A version number in the protocol**, so that a browser with an older version is asked
