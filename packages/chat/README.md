@@ -42,6 +42,9 @@ Add `linkPreviewUrl` to show a card under messages with a link. It is the addres
 endpoint that takes `{ url }` and answers with a `PageInfo` from `packages/protocol`, such
 as the one in `apps/web/src/routes/api/link-preview.ts`.
 
+Add `suggestionsUrl` to suggest an action while someone writes, once they turn that on. It
+takes `{ text }` and answers with a `Suggestion` from `packages/protocol`.
+
 Add `devTools` to get a button in the bottom right corner. It opens a panel with the
 state of every connection and a log of what happens. The panel is only downloaded when
 someone opens it, and without `devTools` there is no button. In a window of at least 1024 pixels wide, the
@@ -106,6 +109,8 @@ In React, read the state with
 | `src/rtc/room.ts`    | WebRTC and the WebSocket. Knows nothing of chat |
 | `src/log.ts`         | The log, for the console and the dev panel      |
 | `src/dev`            | The dev panel                                   |
+| `src/previews`       | Gets a link preview, and shrinks its picture    |
+| `src/suggestions`    | Suggests an action while you write              |
 | `src/theme`          | The themes, and the menu to choose one          |
 | `src/components`     | The panel and its parts                         |
 

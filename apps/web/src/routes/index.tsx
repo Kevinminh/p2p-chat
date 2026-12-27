@@ -22,6 +22,7 @@ function App() {
         roomName={room}
         signalingUrl={signalingUrl()}
         linkPreviewUrl="/api/link-preview"
+        suggestionsUrl="/api/suggest-action"
         devTools
         themes
         {...demo}

@@ -47,6 +47,7 @@ export function ChatPanel({
   localMessages,
   menuItems,
   renderListHeader,
+  suggestionsUrl,
   themes,
 }: ChatPanelProps) {
   const snapshot = useSyncExternalStore(chat.subscribe, chat.getSnapshot)
@@ -154,6 +155,7 @@ export function ChatPanel({
             onSend={chat.send}
             onTyping={chat.typing}
             menuItems={menuItems}
+            suggestionsUrl={suggestionsUrl}
           />
         </TabsContent>
       </Tabs>

@@ -24,6 +24,7 @@ Open http://localhost:3000 in two windows and join with different names.
 | Variable             | Meaning                         | Without it                       |
 | -------------------- | ------------------------------- | -------------------------------- |
 | `VITE_SIGNALING_URL` | Address of the signaling server | Port 8787 of the page's own host |
+| `TYPESAFE_API_KEY`   | Key for Jev, only on the server | No suggestions                   |
 
 Vite writes this address into the browser code, so set it before the build. A page on
 HTTPS needs an address that starts with `wss://`.
@@ -33,7 +34,7 @@ HTTPS needs an address that starts with `wss://`.
 | Where                  | What                                               |
 | ---------------------- | -------------------------------------------------- |
 | `src/routes/index.tsx` | The page: picks the room and the signaling server  |
-| `src/routes/api`       | The endpoint for link previews                     |
+| `src/routes/api`       | The endpoints for link previews and suggestions    |
 | `src/server`           | Code that only runs on the server                  |
 | `src/demo`             | The 10,000 demo messages                           |
 | `src/styles.css`       | Imports the styles of the two packages             |
