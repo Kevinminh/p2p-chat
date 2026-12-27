@@ -5,6 +5,7 @@
   "private": true,
   "exports": {
     "./chat": "./src/chat.ts",
+    "./link-preview": "./src/link-preview.ts",
     "./room": "./src/room.ts",
     "./signaling": "./src/signaling.ts"
   },

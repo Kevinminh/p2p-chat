@@ -9,6 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "simulate": "node scripts/simulate.ts",
+    "test": "vitest run",
     "test:e2e": "playwright test",
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
@@ -21,12 +22,15 @@
     "@tanstack/react-router-devtools": "latest",
     "@tanstack/react-start": "latest",
     "@workspace/chat": "workspace:*",
+    "@workspace/protocol": "workspace:*",
     "@workspace/ui": "workspace:*",
+    "htmlparser2": "^12.0.0",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "srvx": "^1.0.11",
-    "tailwindcss": "^4"
+    "tailwindcss": "^4",
+    "undici": "^7.30.5"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
@@ -37,9 +41,9 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6",
-    "@workspace/protocol": "workspace:*",
     "eslint": "^10",
     "typescript": "^6.0.2",
-    "vite": "^8"
+    "vite": "^8",
+    "vitest": "^5.1.2"
   }
 }
