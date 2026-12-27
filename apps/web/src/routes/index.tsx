@@ -21,6 +21,7 @@ function App() {
       <ChatRoom
         roomName={room}
         signalingUrl={signalingUrl()}
+        linkPreviewUrl="/api/link-preview"
         devTools
         themes
         {...demo}

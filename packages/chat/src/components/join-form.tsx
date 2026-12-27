@@ -19,9 +19,11 @@ import { PersonAvatar } from "./person-avatar"
 
 export function JoinForm({
   roomName,
+  hasLinkPreviews,
   onJoin,
 }: {
   roomName: string
+  hasLinkPreviews: boolean
   onJoin: (name: string) => void
 }) {
   const [draft, setDraft] = useState("")
@@ -43,6 +45,8 @@ export function JoinForm({
         <CardDescription className="text-balance">
           Messages go straight to the people in the room. No server reads or
           keeps them.
+          {hasLinkPreviews &&
+            " Only the links you send go to our server, to make a preview."}
         </CardDescription>
       </CardHeader>
       <CardContent>

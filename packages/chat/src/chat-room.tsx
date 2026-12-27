@@ -3,6 +3,7 @@ import { cn } from "@workspace/ui/lib/utils"
 import { JoinForm } from "./components/join-form"
 import { DevTools } from "./dev/dev-tools"
 import type { ChatExtras } from "./extras"
+import { previewsFrom } from "./previews/get-preview"
 import { joinRoom } from "./rtc/room"
 import { createChat, type Chat } from "./state/chat"
 
@@ -15,6 +16,8 @@ export type ChatRoomProps = ChatExtras & {
   roomName: string
   /** The WebSocket address of the signaling server. */
   signalingUrl: string
+  /** Where to ask what is behind a link. Without it, links have no preview. */
+  linkPreviewUrl?: string
   /** A button in the corner that opens the connection details and the log. */
   devTools?: boolean
 }
@@ -29,7 +32,7 @@ export function ChatRoom(props: ChatRoomProps) {
 }
 
 function Room(props: ChatRoomProps) {
-  const { roomName, signalingUrl, devTools, ...extras } = props
+  const { roomName, signalingUrl, linkPreviewUrl, devTools, ...extras } = props
 
   // The tab remembers who joined, so a refresh goes straight back into the room.
   // Other tabs have their own storage, so they can join with another name.
@@ -44,13 +47,19 @@ function Room(props: ChatRoomProps) {
 
   useEffect(() => {
     if (!name) return
-    const joined = createChat(name, roomName, joinRoom(signalingUrl))
+    const getPreview = linkPreviewUrl ? previewsFrom(linkPreviewUrl) : undefined
+    const joined = createChat(
+      name,
+      roomName,
+      joinRoom(signalingUrl),
+      getPreview
+    )
     setChat(joined)
     return () => {
       joined.leave()
       setChat(undefined)
     }
-  }, [name, roomName, signalingUrl])
+  }, [name, roomName, signalingUrl, linkPreviewUrl])
 
   const join = (newName: string) => {
     sessionStorage.setItem(storageKey, newName)
@@ -77,7 +86,13 @@ function Room(props: ChatRoomProps) {
             </Suspense>
           </div>
         ) : (
-          !name && <JoinForm roomName={roomName} onJoin={join} />
+          !name && (
+            <JoinForm
+              roomName={roomName}
+              hasLinkPreviews={linkPreviewUrl !== undefined}
+              onJoin={join}
+            />
+          )
         )}
       </div>
       {devTools && <DevTools chat={chat} />}

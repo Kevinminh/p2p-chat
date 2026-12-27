@@ -1,5 +1,4 @@
-/** A web address, without the punctuation that ends the sentence. */
-const LINK = /(https?:\/\/[^\s]*[^\s.,:;!?'")\]])/
+import { LINK } from "../state/links"
 
 /** Text with clickable links. React escapes the rest, so it can't add HTML. */
 export function LinkedText({ text }: { text: string }) {

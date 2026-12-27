@@ -38,6 +38,10 @@ export const Page = () => (
 | `roomName`     | Everyone who gives the same name ends up in the same chat |
 | `signalingUrl` | The WebSocket address of the signaling server             |
 
+Add `linkPreviewUrl` to show a card under messages with a link. It is the address of an
+endpoint that takes `{ url }` and answers with a `PageInfo` from `packages/protocol`, such
+as the one in `apps/web/src/routes/api/link-preview.ts`.
+
 Add `devTools` to get a button in the bottom right corner. It opens a panel with the
 state of every connection and a log of what happens. The panel is only downloaded when
 someone opens it, and without `devTools` there is no button. In a window of at least 1024 pixels wide, the

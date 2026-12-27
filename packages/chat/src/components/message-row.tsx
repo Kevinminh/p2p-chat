@@ -9,6 +9,8 @@ import {
 } from "@workspace/ui/components/message"
 import type { Message as ChatMessage } from "@workspace/protocol/chat"
 import { EditForm } from "./edit-form"
+import { firstLink } from "../state/links"
+import { LinkPreview } from "./link-preview"
 import { LinkedText } from "./linked-text"
 import { PersonAvatar } from "./person-avatar"
 import { formatTime, Time } from "./time"
@@ -42,7 +44,8 @@ export const MessageRow = memo(function Row({
   onEdit,
   onDelete,
 }: Props) {
-  const { id, author, text, sentAt, rev, deleted } = message
+  const { id, author, text, sentAt, rev, deleted, preview } = message
+  const link = preview && firstLink(text)
 
   // Longer texts go below a long message on a phone, so that it keeps its width.
   const isDelivered = delivery === "Delivered"
@@ -127,6 +130,7 @@ export const MessageRow = memo(function Row({
             )}
           </div>
         )}
+        {link && !isEditing && <LinkPreview url={link} preview={preview} />}
       </MessageContent>
     </Message>
   )
