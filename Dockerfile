@@ -5,6 +5,7 @@ RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/signaling/package.json apps/signaling/
 COPY apps/web/package.json apps/web/
+COPY packages/chat/package.json packages/chat/
 COPY packages/protocol/package.json packages/protocol/
 COPY packages/ui/package.json packages/ui/
 

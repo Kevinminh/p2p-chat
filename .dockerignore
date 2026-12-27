@@ -4,6 +4,7 @@
 !.gitignore
 !apps/signaling
 !apps/web
+!packages/chat
 !packages/protocol
 !packages/ui
 !package.json
