@@ -1,0 +1,148 @@
+import { expect, test, type Browser, type Page } from "@playwright/test"
+
+/** Real browsers, a real signaling server and real WebRTC connections. */
+async function join(browser: Browser, room: string, name: string) {
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  await page.goto(`/?room=${room}`)
+  await page.getByLabel("Your name").fill(name)
+  await page.getByRole("button", { name: "Join the chat" }).click()
+  return page
+}
+
+const isWith = (page: Page, count: number) =>
+  expect(
+    page.getByRole("heading", { name: `Participants (${count})` })
+  ).toBeVisible()
+
+const messages = (page: Page) => page.getByRole("region", { name: "Messages" })
+
+async function send(page: Page, text: string) {
+  await page.getByPlaceholder("Write to everyone").fill(text)
+  await page.keyboard.press("Enter")
+}
+
+test("three people chat, edit and delete", async ({ browser }) => {
+  const room = crypto.randomUUID()
+  const ann = await join(browser, room, "Ann Lipshutz")
+  const bob = await join(browser, room, "Bob Rosser")
+  await isWith(ann, 2)
+  const cat = await join(browser, room, "Cat Press")
+  for (const page of [ann, bob, cat]) await isWith(page, 3)
+  await expect(messages(ann).getByText("Cat Press joined")).toBeVisible()
+
+  await send(ann, "See https://example.com/notes.")
+  for (const page of [bob, cat])
+    await expect(
+      page.getByRole("link", { name: "https://example.com/notes" })
+    ).toHaveAttribute("href", "https://example.com/notes")
+  await expect(bob.getByRole("button", { name: "Edit message" })).toHaveCount(0)
+
+  await ann.getByRole("article").hover()
+  await ann.getByRole("button", { name: "Edit message" }).click()
+  await ann.getByRole("textbox", { name: "Edit message" }).fill("Never mind")
+  await ann.keyboard.press("Enter")
+  for (const page of [ann, bob, cat])
+    await expect(messages(page).getByText("Never mind (edited)")).toBeVisible()
+
+  await ann.getByRole("article").hover()
+  await ann.getByRole("button", { name: "Delete message" }).click()
+  await ann.getByRole("button", { name: "Delete", exact: true }).click()
+  for (const page of [ann, bob, cat])
+    await expect(
+      messages(page).getByText("This message was deleted")
+    ).toBeVisible()
+})
+
+test("a newcomer gets the history, and a closed tab leaves", async ({
+  browser,
+}) => {
+  const room = crypto.randomUUID()
+  const ann = await join(browser, room, "Ann")
+  await send(ann, "Before you came")
+  const bob = await join(browser, room, "Bob")
+  await expect(messages(bob).getByText("Before you came")).toBeVisible()
+
+  await bob.close({ runBeforeUnload: true })
+  await expect(messages(ann).getByText("Bob left")).toBeVisible()
+  await isWith(ann, 1)
+})
+
+test("a refresh goes back into the chat, and leaving does not", async ({
+  browser,
+}) => {
+  const room = crypto.randomUUID()
+  const ann = await join(browser, room, "Ann")
+  const bob = await join(browser, room, "Bob")
+  await isWith(ann, 2)
+  await send(bob, "Still here?")
+  await expect(messages(ann).getByText("Still here?")).toBeVisible()
+
+  await bob.reload()
+  await isWith(bob, 2)
+  await isWith(ann, 2)
+  await expect(messages(bob).getByText("Still here?")).toBeVisible()
+
+  await bob.getByRole("button", { name: /leave|close/i }).click()
+  await isWith(ann, 1)
+  await bob.reload()
+  await expect(bob.getByLabel("Your name")).toHaveValue("")
+})
+
+test("a wide window shows the participants next to the chat", async ({
+  browser,
+}) => {
+  const page = await join(browser, crypto.randomUUID(), "Ann")
+  const sidebar = page.getByRole("complementary", { name: "Participants" })
+  const input = page.getByPlaceholder("Write to everyone")
+  await expect(sidebar).toContainText("Ann")
+  await expect(page.getByRole("tab")).toHaveCount(0)
+  await input.fill("half a mess")
+
+  await page.setViewportSize({ width: 400, height: 800 })
+  await expect(sidebar).toBeHidden()
+  await page.getByRole("tab", { name: "Participants (1)" }).click()
+  await expect(page.getByText("Ann", { exact: true })).toBeVisible()
+  await expect(input).toBeHidden()
+
+  // Back to wide: the chat is there again, with the draft.
+  await page.setViewportSize({ width: 1200, height: 800 })
+  await expect(sidebar).toBeVisible()
+  await expect(input).toHaveValue("half a mess")
+})
+
+test("10,000 demo messages stay fast, and stay in one window", async ({
+  browser,
+}) => {
+  const room = crypto.randomUUID()
+  const ann = await join(browser, room, "Ann")
+  const bob = await join(browser, room, "Bob")
+  await isWith(ann, 2)
+
+  await ann.getByRole("button", { name: "More options" }).click()
+  await ann.getByRole("menuitem", { name: /10,000 demo/ }).click()
+  await expect(ann.getByText(/^10000\. /)).toBeVisible()
+  expect(await ann.getByRole("article").count()).toBeLessThan(60)
+
+  // Someone who is reading older messages stays where they are.
+  await messages(ann).evaluate((element) => element.scrollTo(0, 0))
+  await expect(ann.getByText("1. Good morning!", { exact: true })).toBeVisible()
+  await send(bob, "Hi Ann")
+  await expect(ann.getByText("Bob: Hi Ann")).toBeAttached()
+  await expect(ann.getByText("1. Good morning!", { exact: true })).toBeVisible()
+
+  await ann.getByRole("button", { name: "Scroll to end" }).click()
+  await expect(ann.getByText("Hi Ann", { exact: true })).toBeInViewport()
+
+  // Your own message takes you back to the end too.
+  await messages(ann).evaluate((element) => element.scrollTo(0, 0))
+  await send(ann, "Hi Bob")
+  await expect(ann.getByText("Hi Bob", { exact: true })).toBeInViewport()
+  await expect(ann.getByText("Hi Ann", { exact: true })).toBeInViewport()
+
+  // Bob, and people who join later, only get the real messages.
+  const cat = await join(browser, room, "Cat")
+  await expect(cat.getByText("Hi Bob", { exact: true })).toBeVisible()
+  await expect(cat.getByRole("article")).toHaveCount(2)
+  await expect(bob.getByRole("article")).toHaveCount(2)
+})
