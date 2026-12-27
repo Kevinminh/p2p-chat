@@ -4,6 +4,9 @@ A chat panel for a meeting. Messages go straight from browser to browser over
 WebRTC data channels. A small signaling server introduces people to each other
 and never sees a message.
 
+**Try it live: https://p2p-chat.notert.io/**. Open it in two windows and join with
+different names.
+
 ## Run it
 
 You need Node 22.18 or newer, and pnpm.
