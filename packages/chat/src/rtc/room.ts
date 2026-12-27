@@ -47,9 +47,6 @@ const RECONNECT_MS = 2000
 /** The other person can disappear halfway, and then no answer ever comes. */
 const CALL_AGAIN_MS = 10_000
 
-/** STUN tells a browser its own public address. It never sees a message. */
-const iceServers = [{ urls: "stun:stun.l.google.com:19302" }]
-
 /**
  * Connects to everyone in a room, each with their own WebRTC connection.
  *
@@ -63,6 +60,8 @@ export const joinRoom =
   ({ roomName, me, onOnline, onJoin, onLeave, onData }) => {
     const links = new Map<string, Link>()
     let socket: WebSocket
+    /** Helps to find a path. The signaling server sends it when we join. */
+    let iceServers: RTCIceServer[] = []
     let retry: ReturnType<typeof setTimeout>
 
     function connectToServer() {
@@ -83,6 +82,7 @@ export const joinRoom =
 
     function onServerMessage(message: FromServer) {
       if (message.type === "welcome") {
+        iceServers = message.iceServers
         onOnline(true)
         log(
           "signaling",
@@ -235,7 +235,7 @@ export const joinRoom =
               ? "connecting"
               : "closed"
         return {
-          server: { url, state },
+          server: { url, state, hasTurn: iceServers.some(isTurn) },
           links: await Promise.all([...links.values()].map(inspectLink)),
         }
       },
@@ -244,6 +244,9 @@ export const joinRoom =
 
 /** We sent an offer, and there is no answer to it yet. */
 const isWaiting = ({ weCalled, pc }: Link) => weCalled && !pc.remoteDescription
+
+const isTurn = ({ urls }: RTCIceServer) =>
+  [urls].flat().some((url) => url.startsWith("turn"))
 
 const kindOf = (data: Signal) =>
   "candidate" in data ? "ICE candidate" : data.description.type

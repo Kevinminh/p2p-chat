@@ -9,6 +9,7 @@ let server: WebSocketServer
 let log: string[]
 const ann = { id: "a", name: "Ann" }
 const bob = { id: "b", name: "Bob" }
+const iceServers = [{ urls: "stun:stun.example.com" }]
 const signal = { call: "1", candidate: { candidate: "an address" } }
 
 beforeEach(async () => {
@@ -16,7 +17,11 @@ beforeEach(async () => {
   // A new list each time, so a late line of the last test stays out of it.
   const lines: string[] = []
   log = lines
-  startSignaling(server, (line) => lines.push(line))
+  startSignaling(
+    server,
+    () => iceServers,
+    (line) => lines.push(line)
+  )
   await once(server, "listening")
 })
 
@@ -48,11 +53,17 @@ async function join(peer: typeof ann, room = "standup") {
   return client
 }
 
+const welcome = (peers: (typeof ann)[]) => ({
+  type: "welcome",
+  peers,
+  iceServers,
+})
+
 test("a newcomer hears who is already in the room", async () => {
   const first = await join(ann)
   const second = await join(bob)
-  expect(first.inbox).toEqual([{ type: "welcome", peers: [] }])
-  expect(second.inbox).toEqual([{ type: "welcome", peers: [ann] }])
+  expect(first.inbox).toEqual([welcome([])])
+  expect(second.inbox).toEqual([welcome([ann])])
 })
 
 test("a signal reaches only the person it is for", async () => {
@@ -75,16 +86,16 @@ test("you hear it when the person you call is not there", async () => {
 test("rooms are separate", async () => {
   await join(ann, "standup")
   const other = await join(bob, "retro")
-  expect(other.inbox).toEqual([{ type: "welcome", peers: [] }])
+  expect(other.inbox).toEqual([welcome([])])
 })
 
 test("someone who comes back replaces their old connection", async () => {
   const old = await join(ann)
   const again = await join(ann)
-  expect(again.inbox).toEqual([{ type: "welcome", peers: [] }])
+  expect(again.inbox).toEqual([welcome([])])
   await expect.poll(() => old.socket.readyState).toBe(WebSocket.CLOSED)
   const second = await join(bob)
-  expect(second.inbox).toEqual([{ type: "welcome", peers: [ann] }])
+  expect(second.inbox).toEqual([welcome([ann])])
 })
 
 test("nonsense is ignored", async () => {
@@ -93,9 +104,7 @@ test("nonsense is ignored", async () => {
   client.say("null")
   client.say('{"type":"join"}')
   client.say({ type: "join", room: "standup", peer: ann })
-  await expect
-    .poll(() => client.inbox)
-    .toEqual([{ type: "welcome", peers: [] }])
+  await expect.poll(() => client.inbox).toEqual([welcome([])])
 })
 
 test("the log shows each step, without addresses or fake lines", async () => {

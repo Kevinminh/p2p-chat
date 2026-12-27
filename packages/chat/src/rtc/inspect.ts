@@ -21,7 +21,12 @@ export type LinkStats = {
 }
 
 export type RoomInfo = {
-  server: { url: string; state: "connecting" | "open" | "closed" }
+  server: {
+    url: string
+    state: "connecting" | "open" | "closed"
+    /** Can we use a TURN server when there is no direct path? */
+    hasTurn: boolean
+  }
   links: LinkInfo[]
 }
 

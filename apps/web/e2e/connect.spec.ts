@@ -1,3 +1,5 @@
+import { createSocket } from "node:dgram"
+import { once } from "node:events"
 import {
   expect,
   test,
@@ -65,8 +67,8 @@ test("two people who call each other at the same moment connect", async ({
       if (members.length < 2) return
       // Both hear that the other was here first, so both call.
       const [a, b] = members
-      a.say({ type: "welcome", peers: [peer(b)] })
-      b.say({ type: "welcome", peers: [peer(a)] })
+      a.say({ type: "welcome", peers: [peer(b)], iceServers: [] })
+      b.say({ type: "welcome", peers: [peer(a)], iceServers: [] })
       return
     }
     const to = members.find((member) => member.id === message.to)!
@@ -88,7 +90,7 @@ test("a call that gets no answer is made again", async ({ browser }) => {
   let offers = 0
   const server: Server = (from, message) => {
     if (message.type === "join") {
-      from.say({ type: "welcome", peers: members.map(peer) })
+      from.say({ type: "welcome", peers: members.map(peer), iceServers: [] })
       members.push(from)
       return
     }
@@ -111,7 +113,7 @@ test("nobody is called the first one before the server has answered", async ({
 }) => {
   let answer = () => {}
   const ann = await join(browser, "Ann", (from) => {
-    answer = () => from.say({ type: "welcome", peers: [] })
+    answer = () => from.say({ type: "welcome", peers: [], iceServers: [] })
   })
   await expect(ann.getByText("Connecting to the server…")).toBeVisible()
   await expect(ann.getByText("You will see who is here")).toBeVisible()
@@ -119,4 +121,34 @@ test("nobody is called the first one before the server has answered", async ({
 
   answer()
   await expect(ann.getByText("You are the first one here")).toBeVisible()
+})
+
+test("the browser asks the TURN server from the signaling server for a relay", async ({
+  browser,
+}) => {
+  // Not a real TURN server: it only notices the request, which starts with 0x0003.
+  const turn = createSocket("udp4")
+  let requests = 0
+  turn.on("message", (data) => {
+    if (data.readUInt16BE(0) === 0x0003) requests++
+  })
+  turn.bind(0, "127.0.0.1")
+  await once(turn, "listening")
+
+  await join(browser, "Ann", (from, message) => {
+    if (message.type !== "join") return
+    from.say({
+      type: "welcome",
+      peers: [{ id: "bob", name: "Bob" }],
+      iceServers: [
+        {
+          urls: `turn:127.0.0.1:${turn.address().port}?transport=udp`,
+          username: "user",
+          credential: "password",
+        },
+      ],
+    })
+  })
+  await expect.poll(() => requests).toBeGreaterThan(0)
+  turn.close()
 })

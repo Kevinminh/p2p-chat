@@ -25,6 +25,7 @@ export function StatusView({ chat }: { chat: Chat }) {
         facts={{
           Address: info?.server.url,
           WebSocket: info?.server.state,
+          "TURN server": info && (info.server.hasTurn ? "available" : "none"),
           Task: "Introduces people. Never sees a message",
         }}
       />

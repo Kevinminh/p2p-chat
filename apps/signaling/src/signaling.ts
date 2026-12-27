@@ -13,6 +13,7 @@ type Room = Map<string, Member>
  */
 export function startSignaling(
   server: WebSocketServer,
+  getIceServers: () => RTCIceServer[],
   log: Log = console.log
 ) {
   const rooms = new Map<string, Room>()
@@ -30,7 +31,14 @@ export function startSignaling(
         self = message.peer
         room = rooms.get(message.room) ?? new Map()
         rooms.set(message.room, room)
-        leave = join(rooms, message.room, room, { peer: self, socket }, log)
+        leave = join(
+          rooms,
+          message.room,
+          room,
+          { peer: self, socket },
+          getIceServers(),
+          log
+        )
       }
 
       if (message?.type === "signal" && room && self) {
@@ -60,6 +68,7 @@ function join(
   roomName: string,
   room: Room,
   member: Member,
+  iceServers: RTCIceServer[],
   log: Log
 ) {
   const { peer, socket } = member
@@ -71,6 +80,7 @@ function join(
   send(socket, {
     type: "welcome",
     peers: [...room.values()].map((m) => m.peer),
+    iceServers,
   })
   room.set(peer.id, member)
   log(

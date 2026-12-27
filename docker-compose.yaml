@@ -33,6 +33,9 @@ services:
     restart: unless-stopped
     environment:
       PORT: "8787"
+      # Optional. Without a key, people can only connect directly.
+      CLOUDFLARE_TURN_KEY_ID: ${CLOUDFLARE_TURN_KEY_ID:-}
+      CLOUDFLARE_TURN_API_TOKEN: ${CLOUDFLARE_TURN_API_TOKEN:-}
     expose:
       - "8787"
     healthcheck:
