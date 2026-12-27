@@ -1,0 +1,7 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# esbuild works without its install script, so the script stays off.
+allowBuilds:
+  esbuild: false
