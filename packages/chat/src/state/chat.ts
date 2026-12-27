@@ -1,5 +1,6 @@
 import type { Peer } from "@workspace/protocol/room"
 import type { JoinRoom } from "../rtc/room"
+import { newId } from "../new-id"
 import { logEvent } from "./log"
 import {
   decode,
@@ -34,6 +35,8 @@ const TYPING_ENDS_MS = 4000
 export function createChat(name: string, roomName: string, joinRoom: JoinRoom) {
   const me: Peer = { id: newId(), name }
   const listeners = new Set<() => void>()
+  /** People who left. With the same id again, they only lost the connection. */
+  const gone = new Set<string>()
   let snapshot: ChatSnapshot = {
     ...emptyChat,
     online: false,
@@ -55,11 +58,13 @@ export function createChat(name: string, roomName: string, joinRoom: JoinRoom) {
     onJoin: (peer, wasHereFirst) => {
       sendHistory(peer)
       update({ others: [...snapshot.others, peer] })
-      if (!wasHereFirst) notice(`${peer.name} joined`)
+      if (gone.delete(peer.id)) notice(`${peer.name} is back`)
+      else if (!wasHereFirst) notice(`${peer.name} joined`)
     },
     onLeave: (peer) => {
       stopTyping(peer)
       update({ others: snapshot.others.filter((p) => p.id !== peer.id) })
+      gone.add(peer.id)
       notice(`${peer.name} left`)
     },
     onData: (peer, data) => {
@@ -144,10 +149,3 @@ export function createChat(name: string, roomName: string, joinRoom: JoinRoom) {
 }
 
 const clean = (input: string) => input.trim().slice(0, MAX_TEXT)
-
-/** `randomUUID` is missing on plain http, such as a phone on the same Wi-Fi. */
-function newId(): string {
-  if (typeof crypto.randomUUID === "function") return crypto.randomUUID()
-  const bytes = crypto.getRandomValues(new Uint8Array(16))
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")
-}

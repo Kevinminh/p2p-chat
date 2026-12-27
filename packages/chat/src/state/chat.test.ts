@@ -5,11 +5,11 @@ import { timeline } from "./state"
 
 type Options = Parameters<JoinRoom>[0]
 
-/** A room without WebRTC. Returns a function that adds a person to it. */
+/** A room without WebRTC, that people can join. */
 function setup() {
   const members: Options[] = []
 
-  return (name: string) => {
+  const join = (name: string) => {
     let me!: Options
     const chat = createChat(name, "standup", (options) => {
       me = options
@@ -34,6 +34,19 @@ function setup() {
     }
     return chat
   }
+
+  /** The connection between two people breaks, and the caller repairs it. */
+  const drop = (caller: Chat, callee: Chat) => {
+    const [a, b] = [caller, callee].map((chat) =>
+      members.find((member) => member.me === chat.me)!
+    )
+    a.onLeave(b.me)
+    b.onLeave(a.me)
+    a.onJoin(b.me, true)
+    b.onJoin(a.me, false)
+  }
+
+  return { join, drop }
 }
 
 /** What a person sees, one line for each row. */
@@ -49,7 +62,7 @@ const lastId = (chat: Chat) =>
   timeline(chat.getSnapshot()).findLast((item) => item.kind === "message")!.id
 
 test("everyone gets a message, its edit and its delete", () => {
-  const join = setup()
+  const { join } = setup()
   const [ann, bob, cat] = [join("Ann"), join("Bob"), join("Cat")]
 
   ann.send("  helo  ")
@@ -66,7 +79,7 @@ test("everyone gets a message, its edit and its delete", () => {
 })
 
 test("you can't change someone else's message", () => {
-  const join = setup()
+  const { join } = setup()
   const [ann, bob] = [join("Ann"), join("Bob")]
   ann.send("mine")
   bob.remove(lastId(bob))
@@ -75,14 +88,14 @@ test("you can't change someone else's message", () => {
 })
 
 test("an empty message is not sent", () => {
-  const join = setup()
+  const { join } = setup()
   const [ann, bob] = [join("Ann"), join("Bob")]
   ann.send("   ")
   expect(screen(bob)).toEqual([])
 })
 
 test("people see who joins and leaves", () => {
-  const join = setup()
+  const { join } = setup()
   const ann = join("Ann")
   const bob = join("Bob")
   expect(ann.getSnapshot().others).toEqual([bob.me])
@@ -95,8 +108,16 @@ test("people see who joins and leaves", () => {
   expect(screen(bob)).toEqual([])
 })
 
+test("someone whose connection was repaired is back, not new", () => {
+  const { join, drop } = setup()
+  const [ann, bob] = [join("Ann"), join("Bob")]
+  drop(ann, bob)
+  expect(screen(ann)).toEqual(["Bob joined", "Bob left", "Bob is back"])
+  expect(screen(bob)).toEqual(["Ann left", "Ann is back"])
+})
+
 test("a newcomer gets a long history, also from people who left", () => {
-  const join = setup()
+  const { join } = setup()
   const [ann, bob] = [join("Ann"), join("Bob")]
   for (let i = 1; i <= 50; i++) ann.send(`message ${i}`)
   ann.leave()
@@ -111,7 +132,7 @@ test("a newcomer gets a long history, also from people who left", () => {
 
 test("typing shows for the others, and ends by itself or with the message", () => {
   vi.useFakeTimers()
-  const join = setup()
+  const { join } = setup()
   const [ann, bob] = [join("Ann"), join("Bob")]
 
   ann.typing()
