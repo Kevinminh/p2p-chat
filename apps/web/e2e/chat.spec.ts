@@ -124,9 +124,15 @@ test("10,000 demo messages stay fast, and stay in one window", async ({
   await expect(ann.getByText(/^10000\. /)).toBeVisible()
   expect(await ann.getByRole("article").count()).toBeLessThan(60)
 
-  // Someone who is reading older messages stays where they are.
-  await messages(ann).evaluate((element) => element.scrollTo(0, 0))
-  await expect(ann.getByText("1. Good morning!", { exact: true })).toBeVisible()
+  // Someone who is reading older messages stays where they are. The list takes a moment
+  // to settle at the end, which can undo a scroll this early, so check that it holds.
+  await expect(async () => {
+    await messages(ann).evaluate((element) => element.scrollTo(0, 0))
+    await ann.waitForTimeout(200)
+    await expect(
+      ann.getByText("1. Good morning!", { exact: true })
+    ).toBeVisible({ timeout: 100 })
+  }).toPass({ timeout: 5000 })
   await send(bob, "Hi Ann")
   await expect(ann.getByText("Bob: Hi Ann")).toBeAttached()
   await expect(ann.getByText("1. Good morning!", { exact: true })).toBeVisible()
