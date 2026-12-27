@@ -253,18 +253,51 @@ What they cover:
   because the list is virtualized.
 - **No file sharing** yet.
 
-## With more time
+## Future improvements
 
-In this order:
+What I would do with more time. The most important ones come first in each group.
 
-1. **A TURN server**, so that people behind strict networks can connect too.
-2. **Sign-in and closed rooms**, so that a name can be trusted and you can still edit
-   your messages after a reload.
-3. **Signed messages**, so that nobody can change the history or pretend to be someone
-   else, not even through the signaling server.
-4. **The database** described above, if keeping the history matters more than privacy.
-5. **A test with a screen reader**, and in Safari and Firefox. There are labels and
-   keyboard controls, but so far the tests only run in Chrome.
+**Connections and safety**
+
+- **A TURN server**, so that people behind strict networks can connect too.
+- **Sign-in and closed rooms**, so that a name can be trusted and you can still edit
+  your messages after a reload.
+- **Limits on the signaling server.** It only limits the size of a message now. It also
+  needs a limit on messages per second and people per room, and a list of the websites
+  that may use it.
+- **Signed messages**, so that nobody can change the history or pretend to be someone
+  else, not even through the signaling server.
+
+**For companies**
+
+- **A white-label chat.** An app can already set its own colors, join screen and menu
+  items. Next are a theme for each customer with their logo and font, their own texts and
+  languages, turning features on and off, and a layout that follows the element around
+  the chat instead of the window.
+- **Larger meetings.** In a full mesh, everyone sends each message to everyone. Above some
+  tens of people, a server that forwards the messages (an SFU) is a better fit.
+- **More than one signaling server.** Rooms live in the memory of one process. With a
+  shared store, such as Redis, several can run side by side, and an update no longer
+  interrupts anyone who is joining.
+- **The database** described above, if keeping the history matters more than privacy.
+
+**Features**
+
+- **File sharing**, in small parts over the same direct connections.
+- **Read receipts, reactions and replies.** Each is one more type of message in the
+  protocol.
+
+**Development**
+
+- **Checks before every deployment.** Each push to `main` goes live. The tests should run
+  first, and stop the deployment if one fails.
+- **Tests in Safari and Firefox, and with a screen reader.** There are labels and keyboard
+  controls, but so far the tests only run in Chrome.
+- **A version number in the protocol**, so that a browser with an older version is asked
+  to reload when the messages have changed.
+- **Bun instead of Node.** It has a package manager, test runner and linter built in, so
+  the project needs fewer tools. I also expect the signaling server to use less memory and
+  handle more connections, but I would measure that first.
 
 ## Time spent
 
