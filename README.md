@@ -59,6 +59,9 @@ both apps inside it, and every push to `main` deploys them together:
 
 ## Architecture
 
+I chose peer-to-peer to challenge myself, because I had not used this kind of
+technology before.
+
 Every person has one direct connection to every other person (a full mesh).
 
 ```
@@ -208,3 +211,7 @@ What they cover:
 - **Searching the page** with the browser only finds the rows that are drawn,
   because the list is virtualized.
 - **No file sharing** yet.
+
+## Time spent
+
+About 8 hours.
