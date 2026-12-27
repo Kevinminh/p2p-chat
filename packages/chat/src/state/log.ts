@@ -11,5 +11,15 @@ export function logEvent(
   event: ChatEvent | undefined
 ) {
   if (!event) return warn("data channel", `ignored data from ${who}`)
-  log("data channel", `${event.type} ${direction} ${who}`, event)
+  log(
+    "data channel",
+    `${event.type} ${direction} ${who}`,
+    withoutPictures(event)
+  )
 }
+
+/** A picture is a very long text that nobody can read. */
+const withoutPictures = (event: ChatEvent) =>
+  JSON.parse(JSON.stringify(event), (key, value) =>
+    key === "src" ? `(a picture, ${Math.round(value.length / 1000)} kB)` : value
+  )

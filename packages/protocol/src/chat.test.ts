@@ -19,3 +19,21 @@ test.each([
 ])("rejects %s", (_, data) => {
   expect(decode(data)).toBeUndefined()
 })
+
+const withImage = (src: string) =>
+  JSON.stringify({
+    type: "preview",
+    id: "m1",
+    rev: 0,
+    preview: { title: "Notes", image: { src, width: 2, height: 1 } },
+  })
+
+test("a picture in a preview has to be inside the message", () => {
+  expect(decode(withImage("data:image/jpeg;base64,/9j/4AA="))).toBeDefined()
+  for (const src of [
+    "https://example.com/tracker.jpg",
+    "data:image/svg+xml;base64,PHN2Zz4=",
+    'data:image/jpeg;base64,/9j/"onload="',
+  ])
+    expect(decode(withImage(src))).toBeUndefined()
+})

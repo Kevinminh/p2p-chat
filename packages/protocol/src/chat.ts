@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { previewSchema } from "./link-preview.ts"
 
 /**
  * What browsers say to each other: JSON over a WebRTC data channel.
@@ -10,6 +11,8 @@ import { z } from "zod"
  *            when a channel opens.
  *   receipt  "I have these messages of yours, with this `rev`". The answer to a
  *            message, an edit or a history, only to the person who wrote them.
+ *   preview  what is behind the first link in a message. It follows a moment after
+ *            the message, and belongs to the text with this `rev`.
  *   typing   the sender is writing something. Repeated while they go on, and
  *            never stored.
  *
@@ -32,6 +35,7 @@ const messageSchema = z.object({
   /** How many times the text was edited. */
   rev: count,
   deleted: z.boolean(),
+  preview: previewSchema.optional(),
 })
 
 const eventSchema = z.discriminatedUnion("type", [
@@ -44,6 +48,12 @@ const eventSchema = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("edit"), id: z.string(), text, rev: count }),
   z.object({ type: z.literal("delete"), id: z.string() }),
+  z.object({
+    type: z.literal("preview"),
+    id: z.string(),
+    rev: count,
+    preview: previewSchema,
+  }),
   z.object({ type: z.literal("history"), messages: z.array(messageSchema) }),
   z.object({
     type: z.literal("receipt"),

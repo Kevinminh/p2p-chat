@@ -1,5 +1,6 @@
 import type { Peer } from "@workspace/protocol/room"
 import type { ChatEvent, Message } from "@workspace/protocol/chat"
+import { firstLink } from "./links"
 
 /**
  * The chat rules, as pure functions: old state + event = new state.
@@ -52,10 +53,24 @@ export function applyEvent(
   if (!current || current.author.id !== from.id || current.deleted) return state
 
   if (event.type === "delete")
-    return put(state, { ...current, text: "", deleted: true })
+    return put(state, {
+      ...current,
+      text: "",
+      preview: undefined,
+      deleted: true,
+    })
+
+  if (event.type === "preview")
+    return event.rev === current.rev
+      ? put(state, { ...current, preview: event.preview })
+      : state
 
   if (event.rev <= current.rev) return state
-  return put(state, { ...current, text: event.text, rev: event.rev })
+  const { text, rev } = event
+  // The preview stays when the edit doesn't change the link.
+  const isSameLink = firstLink(text) === firstLink(current.text)
+  const preview = isSameLink ? current.preview : undefined
+  return put(state, { ...current, text, rev, preview })
 }
 
 /** Safe to run twice and in any order, because everyone sends their history. */
@@ -113,7 +128,10 @@ export function describeDelivery(
 }
 
 const isNewer = (a: Message, b: Message) =>
-  !b.deleted && (a.deleted || a.rev > b.rev)
+  !b.deleted &&
+  (a.deleted ||
+    a.rev > b.rev ||
+    (a.rev === b.rev && a.preview !== undefined && b.preview === undefined))
 
 const put = (state: ChatState, message: Message): ChatState => ({
   ...state,

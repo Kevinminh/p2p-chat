@@ -5,30 +5,37 @@ import { describeDelivery, timeline } from "./state"
 
 type Options = Parameters<JoinRoom>[0]
 
+type GetPreview = Parameters<typeof createChat>[3]
+
 /** A room without WebRTC, that people can join. */
-function setup() {
+function setup(getPreview?: GetPreview) {
   const members: Options[] = []
 
   const join = (name: string) => {
     let me!: Options
-    const chat = createChat(name, "standup", (options) => {
-      me = options
-      return {
-        send(data, to) {
-          for (const other of members)
-            if (other !== me && (!to || to === other.me.id))
-              other.onData(me.me, data)
-        },
-        leave() {
-          members.splice(members.indexOf(me), 1)
-          for (const other of members) other.onLeave(me.me)
-        },
-        setOutage() {},
-        setOffline() {},
-        setFirewall() {},
-        inspect: () => Promise.reject(new Error("not in this test")),
-      }
-    })
+    const chat = createChat(
+      name,
+      "standup",
+      (options) => {
+        me = options
+        return {
+          send(data, to) {
+            for (const other of members)
+              if (other !== me && (!to || to === other.me.id))
+                other.onData(me.me, data)
+          },
+          leave() {
+            members.splice(members.indexOf(me), 1)
+            for (const other of members) other.onLeave(me.me)
+          },
+          setOutage() {},
+          setOffline() {},
+          setFirewall() {},
+          inspect: () => Promise.reject(new Error("not in this test")),
+        }
+      },
+      getPreview
+    )
 
     const others = [...members]
     members.push(me)
@@ -189,4 +196,54 @@ test("what you write or edit offline is delivered when you are back", () => {
   expect(delivery(ann)).toBe("Delivered")
   expect(screen(bob)).toContain("Ann: changed (edited)")
   expect(screen(bob)).toContain("Ann: offline")
+})
+
+/** Asks nobody, and calls every page "About" and its address. */
+const fakePreview = async (url: string) => ({ title: `About ${url}` })
+const previewOf = (chat: Chat) =>
+  chat.getSnapshot().messages[lastId(chat)].preview?.title
+const later = () => new Promise((resolve) => setTimeout(resolve))
+
+test("only the sender asks for a preview, and everyone gets it", async () => {
+  const getPreview = vi.fn(fakePreview)
+  const { join } = setup(getPreview)
+  const [ann, bob] = [join("Ann"), join("Bob")]
+  ann.send("see https://a.example, or https://b.example")
+  expect(screen(bob)).toContain(
+    "Ann: see https://a.example, or https://b.example"
+  )
+  expect(previewOf(bob)).toBeUndefined()
+
+  await later()
+  expect(previewOf(bob)).toBe("About https://a.example")
+  expect(previewOf(join("Cat"))).toBe("About https://a.example")
+  expect(getPreview).toHaveBeenCalledTimes(1)
+})
+
+test("a preview follows the link when the message changes", async () => {
+  const { join } = setup(fakePreview)
+  const [ann, bob] = [join("Ann"), join("Bob")]
+  ann.send("https://a.example")
+  await later()
+  ann.edit(lastId(ann), "look: https://a.example")
+  expect(previewOf(bob)).toBe("About https://a.example")
+
+  // The first of these two answers is too late: the text is already another one.
+  ann.edit(lastId(ann), "https://b.example")
+  expect(previewOf(bob)).toBeUndefined()
+  ann.edit(lastId(ann), "https://c.example")
+  await later()
+  expect(previewOf(bob)).toBe("About https://c.example")
+
+  ann.remove(lastId(ann))
+  expect(previewOf(bob)).toBeUndefined()
+})
+
+test("a message arrives without a preview when the server doesn't answer", async () => {
+  const { join } = setup(() => Promise.reject(new Error("no network")))
+  const [ann, bob] = [join("Ann"), join("Bob")]
+  ann.send("https://a.example")
+  await later()
+  expect(screen(bob)).toContain("Ann: https://a.example")
+  expect(previewOf(bob)).toBeUndefined()
 })

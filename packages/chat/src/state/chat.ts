@@ -1,12 +1,15 @@
 import type { Peer } from "@workspace/protocol/room"
+import type { Preview } from "@workspace/protocol/link-preview"
 import type { JoinRoom } from "../rtc/room"
 import { newId } from "../new-id"
+import { firstLink } from "./links"
 import { logEvent } from "./log"
 import {
   decode,
   encode,
   MAX_TEXT,
   type ChatEvent,
+  type Message,
 } from "@workspace/protocol/chat"
 import {
   addNotice,
@@ -33,7 +36,7 @@ export type ChatSnapshot = ChatState & {
 export type Chat = ReturnType<typeof createChat>
 
 /** Keeps one part of the history below the size limit of a data channel. */
-const HISTORY_PART = 20
+const HISTORY_PART = 100_000
 
 /** Say that you are typing at most this often. */
 const TYPING_EVERY_MS = 2000
@@ -42,9 +45,15 @@ const TYPING_ENDS_MS = 4000
 
 /**
  * One person in one room: ties the chat rules to the connections. It gets
- * `joinRoom` as an argument, so the tests can use a network without WebRTC.
+ * `joinRoom` as an argument, so the tests can use a network without WebRTC. Without
+ * `getPreview`, links have no preview.
  */
-export function createChat(name: string, roomName: string, joinRoom: JoinRoom) {
+export function createChat(
+  name: string,
+  roomName: string,
+  joinRoom: JoinRoom,
+  getPreview?: (url: string) => Promise<Preview | undefined>
+) {
   const me: Peer = { id: newId(), name }
   const listeners = new Set<() => void>()
   /** People who left. With the same id again, they only lost the connection. */
@@ -128,11 +137,28 @@ export function createChat(name: string, roomName: string, joinRoom: JoinRoom) {
   }
 
   const sendHistory = (peer: Peer) => {
-    const messages = Object.values(snapshot.messages)
-    for (let i = 0; i < messages.length; i += HISTORY_PART) {
-      const part = messages.slice(i, i + HISTORY_PART)
-      sendTo(peer, { type: "history", messages: part })
+    let part: Message[] = []
+    let size = 0
+    for (const message of Object.values(snapshot.messages)) {
+      const length = JSON.stringify(message).length
+      if (part.length > 0 && size + length > HISTORY_PART) {
+        sendTo(peer, { type: "history", messages: part })
+        part = []
+        size = 0
+      }
+      part.push(message)
+      size += length
     }
+    if (part.length > 0) sendTo(peer, { type: "history", messages: part })
+  }
+
+  /** The message doesn't wait for this. The preview follows when it is there. */
+  async function addPreview(id: string) {
+    const { text, rev, preview: current } = snapshot.messages[id]
+    const link = firstLink(text)
+    if (!link || current || !getPreview) return
+    const preview = await getPreview(link).catch(() => undefined)
+    if (preview) publish({ type: "preview", id, rev, preview })
   }
 
   return {
@@ -148,13 +174,16 @@ export function createChat(name: string, roomName: string, joinRoom: JoinRoom) {
       if (!text) return
       lastTyping = 0
       const clock = snapshot.clock + 1
-      publish({ type: "message", id: newId(), text, clock, sentAt: Date.now() })
+      const id = newId()
+      publish({ type: "message", id, text, clock, sentAt: Date.now() })
+      void addPreview(id)
     },
     edit(id: string, input: string) {
       const text = clean(input)
       const current = snapshot.messages[id]
       if (!text || text === current.text) return
       publish({ type: "edit", id, text, rev: current.rev + 1 })
+      void addPreview(id)
     },
     remove: (id: string) => publish({ type: "delete", id }),
     /** Call it on every change of the text. It only sends now and then. */
