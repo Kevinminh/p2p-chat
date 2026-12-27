@@ -2,7 +2,8 @@
 
 A chat panel for a meeting. Messages go straight from browser to browser over
 WebRTC data channels. A small signaling server introduces people to each other
-and never sees a message.
+and never sees a message. Only the addresses of links go to the web server, which
+[makes the previews](#link-previews).
 
 **Try it live: https://p2p-chat.notert.io/**. Open it in two windows and join with
 different names.
@@ -157,6 +158,31 @@ chat starts light, like the design. The browser remembers a choice, and only you
 - **Wider:** the chat fills the window, with the participants in a sidebar on the
   left. Lines stop growing at a width that is still easy to read.
 
+## Link previews
+
+A message with a link gets a card with the title, description and picture of that page
+(Open Graph). The message is sent at once, and the card follows.
+
+1. A browser may not read other websites itself (CORS), so the sender's browser asks our
+   web server, at `/api/link-preview`.
+2. The server fetches the page and its picture, and keeps nothing.
+3. The sender's browser shrinks the picture to at most 80 kB, and sends the preview to
+   everyone over the data channels.
+
+- **Privacy.** Our web server sees the address of the first link in a message, and
+  nothing else of it. The website sees our server, not the people in the chat. Only the
+  sender asks, so the others contact nobody, and a link can't be used to find out who
+  reads it.
+- **The server opens pages that strangers choose.** So it only connects to public
+  addresses, on the standard ports. It checks the address that a name leads to while it
+  connects, and again for every redirect. Without that, someone could reach the private
+  network of the server (SSRF). There are limits on time, size and the number of
+  requests a minute.
+- **A preview from someone else is not trusted.** It is checked like every event. The card
+  opens the link in the message itself, and shows the domain of that link.
+
+To leave previews out, don't give `ChatRoom` a `linkPreviewUrl`.
+
 ## Many messages
 
 The list is virtualized with TanStack Virtual, inside the `MessageScroller` of
@@ -176,6 +202,7 @@ JSON over one reliable, ordered data channel for each pair of people, defined in
 | `delete`  | `id`                            | Removes the text and keeps the row                             |
 | `history` | `messages`                      | What the sender knows, when a channel opens                    |
 | `receipt` | `messages`                      | "I have these messages of yours", each with its `id` and `rev` |
+| `preview` | `id`, `rev`, `preview`          | What is behind the first link of that text                     |
 | `typing`  | none                            | The sender is writing. Repeated while they go on, never stored |
 
 One message that is sent, edited and then deleted looks like this:
@@ -255,9 +282,11 @@ The further a test is from the rules, the slower it is, so there are fewer of th
 2. **Whole chats** (`chat.test.ts`): several people on a fake network, who join, leave,
    lose their connection and come back.
 3. **Signaling** (`signaling.test.ts`): a real server with real WebSockets.
-4. **Real browsers** (`e2e/chat.spec.ts`): the things a fake can't prove, with real WebRTC
+4. **The web server** (`apps/web/src/server`): which addresses it refuses, and reading a
+   page.
+5. **Real browsers** (`e2e/chat.spec.ts`): the things a fake can't prove, with real WebRTC
    between separate browser contexts.
-5. **Bad timing** (`e2e/connect.spec.ts`): real WebRTC too, but the test plays the
+6. **Bad timing** (`e2e/connect.spec.ts`): real WebRTC too, but the test plays the
    signaling server. It makes two offers cross, loses one, and hands out a TURN server.
 
 Not covered: Safari, Firefox, real phones, and two different networks. Those I can only
@@ -351,6 +380,10 @@ would not depend on me remembering it:
   decided which id belongs to whom.
 - **Anyone can start the demo outage** in DEV mode. That is fine for a demo, but not for a
   product. It ends by itself after two minutes.
+- **A dishonest sender can make up a preview.** The title and picture come from the
+  sender's browser. The domain on the card is always the real one.
+- **Some websites refuse previews**, or only show them to the large services. The link
+  then has no card.
 - **Searching the page** with the browser only finds the rows that are drawn,
   because the list is virtualized.
 - **No file sharing** yet.
