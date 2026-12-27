@@ -9,7 +9,7 @@ let server: WebSocketServer
 let log: string[]
 const ann = { id: "a", name: "Ann" }
 const bob = { id: "b", name: "Bob" }
-const signal = { candidate: { candidate: "an address" } }
+const signal = { call: "1", candidate: { candidate: "an address" } }
 
 beforeEach(async () => {
   server = new WebSocketServer({ port: 0 })
@@ -66,6 +66,12 @@ test("a signal reaches only the person it is for", async () => {
   expect(third.inbox).toHaveLength(1)
 })
 
+test("you hear it when the person you call is not there", async () => {
+  const first = await join(ann)
+  first.say({ type: "signal", to: "b", data: signal })
+  await expect.poll(() => first.inbox).toContainEqual({ type: "gone", id: "b" })
+})
+
 test("rooms are separate", async () => {
   await join(ann, "standup")
   const other = await join(bob, "retro")
@@ -98,12 +104,13 @@ test("the log shows each step, without addresses or fake lines", async () => {
   second.say({
     type: "signal",
     to: "a",
-    data: { description: { type: "offer", sdp: "secret" } },
+    data: { call: "1", description: { type: "offer", sdp: "secret" } },
   })
   second.say({
     type: "signal",
     to: "a",
     data: {
+      call: "1",
       candidate: { candidate: "candidate:1 1 udp 1 10.0.0.7 9 typ host" },
     },
   })

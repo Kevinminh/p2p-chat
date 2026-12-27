@@ -36,6 +36,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6",
+    "@workspace/protocol": "workspace:*",
     "eslint": "^10",
     "typescript": "^6.0.2",
     "vite": "^8"

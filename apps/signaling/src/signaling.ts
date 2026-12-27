@@ -45,6 +45,7 @@ export function startSignaling(
             from: self,
             data: message.data,
           })
+        else send(socket, { type: "gone", id: message.to })
       }
     })
 

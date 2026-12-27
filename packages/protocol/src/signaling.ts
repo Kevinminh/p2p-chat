@@ -5,12 +5,21 @@ import type { Join, Peer, Welcome } from "./room.ts"
  * WebSocket. Chat messages are not part of this: they never reach the server.
  */
 export type ToServer = Join | { type: "signal"; to: string; data: Signal }
-export type FromServer = Welcome | { type: "signal"; from: Peer; data: Signal }
+export type FromServer =
+  | Welcome
+  | { type: "signal"; from: Peer; data: Signal }
+  /** Your signal could not be delivered, because this person is not here. */
+  | { type: "gone"; id: string }
 
-/** WebRTC setup data. The server passes it on without looking inside. */
-export type Signal =
+/**
+ * WebRTC setup data. The server passes it on without looking inside. `call` is
+ * the id of the offer that it belongs to, so that data from an earlier attempt
+ * can't end up in a newer one.
+ */
+export type Signal = { call: string } & (
   | { description: RTCSessionDescriptionInit }
   | { candidate: RTCIceCandidateInit }
+)
 
 /** Anyone can connect to the server, so check a message before using it. */
 export function parseToServer(raw: string): ToServer | undefined {

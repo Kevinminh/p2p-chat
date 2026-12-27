@@ -30,12 +30,13 @@ HTTPS needs an address that starts with `wss://`.
 
 ## What is here
 
-| Where                  | What                                              |
-| ---------------------- | ------------------------------------------------- |
-| `src/routes/index.tsx` | The page: picks the room and the signaling server |
-| `src/demo`             | The 10,000 demo messages                          |
-| `src/styles.css`       | Imports the styles of the two packages            |
-| `e2e/chat.spec.ts`     | Browser tests of the whole chat, with real WebRTC |
+| Where                  | What                                               |
+| ---------------------- | -------------------------------------------------- |
+| `src/routes/index.tsx` | The page: picks the room and the signaling server  |
+| `src/demo`             | The 10,000 demo messages                           |
+| `src/styles.css`       | Imports the styles of the two packages             |
+| `e2e/chat.spec.ts`     | Browser tests of the whole chat, with real WebRTC  |
+| `e2e/connect.spec.ts`  | Browser tests of connecting when the timing is bad |
 
 The page is not rendered on the server, because WebRTC only exists in a browser.
 

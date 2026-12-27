@@ -1,3 +1,4 @@
+import { newId } from "../new-id"
 import type { Peer } from "@workspace/protocol/room"
 import type {
   FromServer,
@@ -26,8 +27,12 @@ type Link = {
   peer: Peer
   pc: RTCPeerConnection
   channel: RTCDataChannel
+  /** The id of this attempt. The other side uses the same one. */
+  call: string
   /** The newcomer calls. They also call again if the connection breaks. */
   weCalled: boolean
+  /** Calls again if the channel doesn't open in time. */
+  retry?: ReturnType<typeof setTimeout>
   /** Did the channel open, so that we told the app about this person? */
   joined: boolean
   /** Setup steps are async. This runs them one at a time, in order. */
@@ -35,6 +40,8 @@ type Link = {
 }
 
 const RECONNECT_MS = 2000
+/** The other person can disappear halfway, and then no answer ever comes. */
+const CALL_AGAIN_MS = 10_000
 
 /** STUN tells a browser its own public address. It never sees a message. */
 const iceServers = [{ urls: "stun:stun.l.google.com:19302" }]
@@ -84,22 +91,43 @@ export const joinRoom =
         return
       }
 
+      if (message.type === "gone") {
+        // They call us when they come back, so stop trying.
+        const link = links.get(message.id)
+        if (link && isWaiting(link)) close(link)
+        return
+      }
+
       const { from, data } = message
-      const isOffer = "description" in data && data.description.type === "offer"
-      // An offer always starts a new connection.
-      const link = isOffer ? open(from, false) : links.get(from.id)
-      if (!link) return
-      console.log(`[signaling] ${kindOf(data)} received from ${from.name}`)
-      inOrder(link, () => receive(link, data))
+      const kind = kindOf(data)
+      let link = links.get(from.id)
+      if (kind === "offer") {
+        // We called each other at the same moment. One of the two offers has to
+        // win, and both sides pick the same one: from the lowest id.
+        if (link && isWaiting(link) && me.id < from.id) {
+          console.log(`[signaling] offer from ${from.name} ignored, ours wins`)
+          return
+        }
+        link = open(from, false, data.call)
+      }
+      // Something from an earlier attempt can still arrive. It is of no use now.
+      if (link?.call !== data.call) return
+      const current = link
+      console.log(`[signaling] ${kind} received from ${from.name}`)
+      inOrder(current, () => receive(current, data))
     }
 
-    /** The newcomer calls, so two people never call each other at once. */
+    /** The newcomer calls everyone who is there. */
     function call(peer: Peer) {
-      const link = open(peer, true)
+      const link = open(peer, true, newId())
       inOrder(link, () => describe(link))
+      link.retry = setTimeout(() => {
+        console.log(`[webrtc] ${peer.name}: no connection yet, calling again`)
+        call(peer)
+      }, CALL_AGAIN_MS)
     }
 
-    function open(peer: Peer, weCalled: boolean): Link {
+    function open(peer: Peer, weCalled: boolean, id: string): Link {
       const old = links.get(peer.id)
       if (old) close(old)
 
@@ -110,6 +138,7 @@ export const joinRoom =
         peer,
         pc,
         channel,
+        call: id,
         weCalled,
         joined: false,
         queue: Promise.resolve(),
@@ -117,7 +146,7 @@ export const joinRoom =
       links.set(peer.id, link)
 
       pc.onicecandidate = ({ candidate }) => {
-        if (candidate) signal(peer, { candidate: candidate.toJSON() })
+        if (candidate) signal(peer, { call: id, candidate: candidate.toJSON() })
       }
       pc.onconnectionstatechange = () => {
         console.log(`[webrtc] ${peer.name}: ${pc.connectionState}`)
@@ -127,6 +156,7 @@ export const joinRoom =
       }
       channel.onopen = () => {
         link.joined = true
+        clearTimeout(link.retry)
         console.log(`[webrtc] ${peer.name}: data channel open`)
         onJoin(peer, weCalled)
       }
@@ -142,10 +172,10 @@ export const joinRoom =
     }
 
     /** Makes an offer, or an answer if we have just received an offer. */
-    async function describe({ pc, peer }: Link) {
+    async function describe({ pc, peer, call: id }: Link) {
       await pc.setLocalDescription()
       if (pc.localDescription)
-        signal(peer, { description: pc.localDescription })
+        signal(peer, { call: id, description: pc.localDescription })
     }
 
     function signal(peer: Peer, data: Signal) {
@@ -163,6 +193,7 @@ export const joinRoom =
     function close(link: Link) {
       if (links.get(link.peer.id) !== link) return
       links.delete(link.peer.id)
+      clearTimeout(link.retry)
       link.pc.close()
       if (link.joined) onLeave(link.peer)
     }
@@ -172,7 +203,10 @@ export const joinRoom =
       clearTimeout(retry)
       socket.onclose = null
       socket.close()
-      for (const { pc } of links.values()) pc.close()
+      for (const link of links.values()) {
+        clearTimeout(link.retry)
+        link.pc.close()
+      }
       links.clear()
     }
 
@@ -189,6 +223,9 @@ export const joinRoom =
       leave,
     }
   }
+
+/** We sent an offer, and there is no answer to it yet. */
+const isWaiting = ({ weCalled, pc }: Link) => weCalled && !pc.remoteDescription
 
 const kindOf = (data: Signal) =>
   "candidate" in data ? "ICE candidate" : data.description.type

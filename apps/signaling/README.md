@@ -20,6 +20,7 @@ directly, so there is no build step. That needs Node 22.18 or newer.
    everyone who is already there.
 2. They send a `signal` for each of those people: an offer, an answer or a network
    address (ICE candidate). The server passes it on without checking what is inside.
+   If that person is not there, the sender gets `gone` back.
 3. When a connection closes, that person is out of the room.
 
 The messages are defined in

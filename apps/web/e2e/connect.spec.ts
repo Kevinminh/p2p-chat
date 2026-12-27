@@ -1,0 +1,107 @@
+import {
+  expect,
+  test,
+  type Browser,
+  type Page,
+  type WebSocketRoute,
+} from "@playwright/test"
+import type { FromServer, ToServer } from "@workspace/protocol/signaling"
+
+/**
+ * Connection setup when the timing is bad. The WebRTC connections are real. The
+ * signaling server is played by the test, so it decides what arrives and when.
+ */
+type Member = { say: (message: FromServer) => void; id: string; name: string }
+type Server = (from: Member, message: ToServer) => void
+
+async function join(browser: Browser, name: string, server: Server) {
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  await page.clock.install()
+  const isSignaling = (url: URL) =>
+    url.host !== new URL(test.info().project.use.baseURL!).host
+  await page.routeWebSocket(isSignaling, (socket: WebSocketRoute) => {
+    const member: Member = {
+      id: "",
+      name,
+      say: (message) => socket.send(JSON.stringify(message)),
+    }
+    socket.onMessage((data) => {
+      const message: ToServer = JSON.parse(String(data))
+      if (message.type === "join") member.id = message.peer.id
+      server(member, message)
+    })
+  })
+  await page.goto("/")
+  await page.getByLabel("Your name").fill(name)
+  await page.getByRole("button", { name: "Join the chat" }).click()
+  return page
+}
+
+const peer = ({ id, name }: Member) => ({ id, name })
+
+const isOffer = (message: ToServer) =>
+  message.type === "signal" &&
+  "description" in message.data &&
+  message.data.description.type === "offer"
+
+async function expectToChat(ann: Page, bob: Page) {
+  await ann.getByPlaceholder("Write to everyone").fill("Hi Bob")
+  await expect(
+    ann.getByRole("heading", { name: "Participants (2)" })
+  ).toBeVisible()
+  await ann.keyboard.press("Enter")
+  await expect(bob.getByRole("article").getByText("Hi Bob")).toBeVisible()
+}
+
+test("two people who call each other at the same moment connect", async ({
+  browser,
+}) => {
+  const members: Member[] = []
+  const offers: (() => void)[] = []
+  const server: Server = (from, message) => {
+    if (message.type === "join") {
+      members.push(from)
+      if (members.length < 2) return
+      // Both hear that the other was here first, so both call.
+      const [a, b] = members
+      a.say({ type: "welcome", peers: [peer(b)] })
+      b.say({ type: "welcome", peers: [peer(a)] })
+      return
+    }
+    const to = members.find((member) => member.id === message.to)!
+    const pass = () =>
+      to.say({ type: "signal", from: peer(from), data: message.data })
+    if (!isOffer(message) || offers.length >= 2) return pass()
+    // Neither offer arrives before both are on their way.
+    offers.push(pass)
+    if (offers.length === 2) for (const offer of offers) offer()
+  }
+
+  const ann = await join(browser, "Ann", server)
+  const bob = await join(browser, "Bob", server)
+  await expectToChat(ann, bob)
+})
+
+test("a call that gets no answer is made again", async ({ browser }) => {
+  const members: Member[] = []
+  let offers = 0
+  const server: Server = (from, message) => {
+    if (message.type === "join") {
+      from.say({ type: "welcome", peers: members.map(peer) })
+      members.push(from)
+      return
+    }
+    // The first offer gets lost on the way.
+    if (isOffer(message) && ++offers === 1) return
+    members
+      .find((member) => member.id === message.to)!
+      .say({ type: "signal", from: peer(from), data: message.data })
+  }
+
+  const ann = await join(browser, "Ann", server)
+  const bob = await join(browser, "Bob", server)
+  await expect.poll(() => offers).toBe(1)
+  await bob.clock.fastForward(10_000)
+  await expectToChat(ann, bob)
+})
