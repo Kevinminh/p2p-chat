@@ -23,7 +23,7 @@ export function StatusView({ chat, info }: { chat: Chat; info?: RoomInfo }) {
 
   return (
     <div className="flex flex-col gap-4 p-4">
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <Tile title="Signaling server" note="Introduces people to each other">
           <StateLabel tone={online ? "good" : "bad"}>
             {online
@@ -34,6 +34,7 @@ export function StatusView({ chat, info }: { chat: Chat; info?: RoomInfo }) {
           </StateLabel>
         </Tile>
         <PeopleTile links={info?.links ?? []} />
+        <MeshTile links={info?.links ?? []} />
         <Tile title="TURN server" note="For when there is no direct path">
           {info && (
             <StateLabel tone={info.server.hasTurn ? "good" : "waiting"}>
@@ -97,6 +98,23 @@ function PeopleTile({ links }: { links: LinkInfo[] }) {
           {connected.length} of {links.length} connected
         </StateLabel>
       )}
+    </Tile>
+  )
+}
+
+/** This app always uses a mesh, so only the numbers change. */
+function MeshTile({ links }: { links: LinkInfo[] }) {
+  const ours = links.filter((link) => describeState(link).tone === "good")
+  // Everyone has a connection to everyone else, and two people share each one.
+  const people = ours.length + 1
+  const inRoom = (people * (people - 1)) / 2
+
+  return (
+    <Tile
+      title="Connection type"
+      note={`Connections: ${ours.length} yours, ${inRoom} in the room`}
+    >
+      <span className="font-medium">Full mesh (P2P)</span>
     </Tile>
   )
 }
