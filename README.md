@@ -7,6 +7,8 @@ and never sees a message.
 **Try it live: https://p2p-chat.notert.io/**. Open it in two windows and join with
 different names.
 
+![The chat in a wide window, with the participants on the left](docs/screenshot.png)
+
 ## Run it
 
 You need Node 22.18 or newer, and pnpm.
