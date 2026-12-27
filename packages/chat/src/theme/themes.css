@@ -1,0 +1,137 @@
+/*
+ * Every color of the chat comes from two attributes on <html>:
+ *
+ *   data-color-scheme  light, dark or system. Picks a side of each `light-dark()`.
+ *   data-theme         sets three numbers, and all the colors follow from them.
+ *
+ * The components only use the names below, such as `bg-card`, so they don't know
+ * that there are themes.
+ */
+
+/* `hue` is the color, `strength` how colorful the buttons are, and `tint` how much
+   of the color ends up in the surfaces and the text. */
+:root,
+[data-theme="classic"] {
+  --hue: 259.8;
+  --strength: 0.2251;
+  --tint: 0;
+}
+[data-theme="ocean"] {
+  --hue: 215;
+  --strength: 0.11;
+  --tint: 0.02;
+}
+[data-theme="forest"] {
+  --hue: 150;
+  --strength: 0.14;
+  --tint: 0.02;
+}
+[data-theme="sunset"] {
+  --hue: 40;
+  --strength: 0.16;
+  --tint: 0.02;
+}
+[data-theme="grape"] {
+  --hue: 305;
+  --strength: 0.2;
+  --tint: 0.025;
+}
+
+:root,
+[data-color-scheme="light"] {
+  color-scheme: light;
+}
+[data-color-scheme="dark"] {
+  color-scheme: dark;
+}
+[data-color-scheme="system"] {
+  color-scheme: light dark;
+}
+
+/* Any element with `data-theme` works out its own colors, for everything inside it.
+   The light side without a tint is the design mockup. */
+:root,
+[data-theme] {
+  --background: var(--card);
+  --backdrop: light-dark(
+    oklch(0.8853 var(--tint) var(--hue)),
+    oklch(0.13 var(--tint) var(--hue))
+  );
+  --card: light-dark(
+    oklch(calc(1 - var(--tint) / 2) calc(var(--tint) / 2) var(--hue)),
+    oklch(0.2 var(--tint) var(--hue))
+  );
+  --sidebar: light-dark(
+    oklch(calc(0.985 - var(--tint)) var(--tint) var(--hue)),
+    oklch(0.17 var(--tint) var(--hue))
+  );
+  --popover: light-dark(
+    oklch(calc(1 - var(--tint) / 2) var(--tint) var(--hue)),
+    oklch(0.25 var(--tint) var(--hue))
+  );
+  --muted: light-dark(
+    oklch(0.9249 var(--tint) var(--hue)),
+    oklch(0.29 var(--tint) var(--hue))
+  );
+  --accent: light-dark(
+    oklch(calc(0.97 - var(--tint)) var(--tint) var(--hue)),
+    oklch(0.33 var(--tint) var(--hue))
+  );
+  --secondary: var(--accent);
+  --border: light-dark(
+    oklch(0.8638 var(--tint) var(--hue)),
+    oklch(0.33 var(--tint) var(--hue))
+  );
+  --input: light-dark(
+    oklch(0.8638 var(--tint) var(--hue)),
+    oklch(0.42 var(--tint) var(--hue))
+  );
+
+  --foreground: light-dark(
+    oklch(0.3171 var(--tint) var(--hue)),
+    oklch(0.93 var(--tint) var(--hue))
+  );
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --sidebar-foreground: var(--foreground);
+  --accent-foreground: var(--foreground);
+  --secondary-foreground: var(--foreground);
+  --muted-foreground: light-dark(
+    oklch(calc(0.5555 - var(--tint) * 3) var(--tint) var(--hue)),
+    oklch(0.72 var(--tint) var(--hue))
+  );
+
+  --primary: light-dark(
+    oklch(calc(0.5579 - var(--tint)) var(--strength) var(--hue)),
+    oklch(0.74 calc(var(--strength) * 0.65) var(--hue))
+  );
+  --primary-foreground: light-dark(#ffffff, oklch(0.2 var(--tint) var(--hue)));
+  --ring: var(--primary);
+  --link: var(--primary);
+
+  --destructive: light-dark(
+    oklch(calc(0.577 - var(--tint)) 0.245 27),
+    oklch(0.704 0.191 22)
+  );
+  --good: light-dark(#16a34a, #4ade80);
+  --waiting: light-dark(#d97706, #fbbf24);
+  --radius: 0.25rem;
+}
+
+/* The mockup has another blue for links. */
+:root:not([data-theme]),
+[data-theme="classic"] {
+  --link: light-dark(#022fff, var(--primary));
+}
+
+/* The `dark:` classes in `packages/ui` follow the same attribute. */
+@custom-variant dark {
+  &:where([data-color-scheme="dark"], [data-color-scheme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where([data-color-scheme="system"], [data-color-scheme="system"] *) {
+      @slot;
+    }
+  }
+}

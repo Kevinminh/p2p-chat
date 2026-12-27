@@ -12,6 +12,8 @@ export type ChatExtras = {
   menuItems?: MenuItem[]
   /** Shown above the messages. */
   renderListHeader?: (rows: RowCount) => ReactNode
+  /** A menu to choose a theme. It needs a `ThemeProvider` around the app. */
+  themes?: boolean
 }
 
 export type MenuItem = { label: string; icon?: ReactNode; onClick: () => void }

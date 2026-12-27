@@ -133,8 +133,22 @@ import { ChatRoom } from "@workspace/chat"
 - It only works in a browser. Turn server rendering off for that page.
 - The layout follows the width of the window, not of the element around it.
 - `styles.css` also sets the colors of the design for the whole app. Set the same
-  variables after it to use your own.
+  variables after it to use your own, or add a theme (see [Themes](#themes)).
 - For your own join screen, use `createChat`, `joinRoom` and `ChatPanel`.
+
+## Themes
+
+The palette button at the top has a light and a dark mode, and five color themes. The
+chat starts light, like the design. The browser remembers a choice, and only you see it.
+
+- **One place decides.** The choices are two attributes on `<html>`, `data-color-scheme`
+  and `data-theme`. All colors are worked out from those in
+  `packages/chat/src/theme/themes.css`.
+- **A theme is three numbers:** its hue, how strong the buttons are, and how much of the
+  color ends up in the surfaces. A new one needs a few lines there and one in `themes.ts`.
+- **Components don't know about themes.** They use names such as `bg-card` and
+  `text-link`, so a new component follows every theme by itself.
+- **No white flash.** `ThemeProvider` sets the attributes before the page is painted.
 
 ## Layout
 

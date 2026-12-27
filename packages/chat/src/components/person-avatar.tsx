@@ -22,8 +22,8 @@ export function PersonAvatar({
       <AvatarFallback
         className="font-medium"
         style={{
-          backgroundColor: `oklch(0.92 0.05 ${hue})`,
-          color: `oklch(0.4 0.12 ${hue})`,
+          backgroundColor: `light-dark(oklch(0.92 0.05 ${hue}), oklch(0.38 0.07 ${hue}))`,
+          color: `light-dark(oklch(0.4 0.12 ${hue}), oklch(0.9 0.06 ${hue}))`,
         }}
       >
         {initialsOf(name)}

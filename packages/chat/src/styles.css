@@ -1,29 +1,12 @@
 /* Import this after "@workspace/ui/globals.css". */
+@import "./theme/themes.css";
 
 /* Tailwind only makes the classes it finds, so point it at this package. */
 @source "./**/*.{ts,tsx}";
 
-/* The colors and the small corners of the design mockups. */
 @theme inline {
   --color-backdrop: var(--backdrop);
   --color-link: var(--link);
   --color-good: var(--good);
   --color-waiting: var(--waiting);
-}
-:root {
-  --backdrop: #d9d9d9;
-  --foreground: #323232;
-  --card-foreground: #323232;
-  --popover-foreground: #323232;
-  --primary: #0068f4;
-  --primary-foreground: #ffffff;
-  --muted: #e6e6e6;
-  --muted-foreground: #737373;
-  --border: #d2d2d2;
-  --input: #d2d2d2;
-  --ring: #0068f4;
-  --link: #022fff;
-  --good: #16a34a;
-  --waiting: #d97706;
-  --radius: 0.25rem;
 }

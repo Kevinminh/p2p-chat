@@ -8,6 +8,7 @@
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./theme": "./src/theme/theme-provider.tsx",
     "./styles.css": "./src/styles.css"
   },
   "scripts": {

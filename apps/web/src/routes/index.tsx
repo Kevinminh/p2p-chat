@@ -22,6 +22,7 @@ function App() {
         roomName={room}
         signalingUrl={signalingUrl()}
         devTools
+        themes
         {...demo}
       />
     </main>

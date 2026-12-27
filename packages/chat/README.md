@@ -43,6 +43,13 @@ state of every connection and a log of what happens. The panel is only downloade
 someone opens it, and without `devTools` there is no button. In a window of at least 1024 pixels wide, the
 panel can also move to the right side.
 
+Add `themes` to get a button that chooses light, dark or a color theme. It needs
+`ThemeProvider` around the app, in the page that the server renders:
+
+```tsx
+import { ThemeProvider } from "@workspace/chat/theme"
+```
+
 You can also add things of your own. All three are optional:
 
 | Prop               | Meaning                                                                 |
@@ -95,6 +102,7 @@ In React, read the state with
 | `src/rtc/room.ts`    | WebRTC and the WebSocket. Knows nothing of chat |
 | `src/log.ts`         | The log, for the console and the dev panel      |
 | `src/dev`            | The dev panel                                   |
+| `src/theme`          | The themes, and the menu to choose one          |
 | `src/components`     | The panel and its parts                         |
 
 ## Test it

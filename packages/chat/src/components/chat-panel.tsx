@@ -15,6 +15,7 @@ import {
 } from "@workspace/ui/components/tabs"
 import type { Chat } from "../state/chat"
 import type { ChatExtras } from "../extras"
+import { ThemeMenu } from "../theme/theme-menu"
 import { Composer } from "./composer"
 import { MessageList } from "./message-list"
 import { NoMessages } from "./no-messages"
@@ -46,6 +47,7 @@ export function ChatPanel({
   localMessages,
   menuItems,
   renderListHeader,
+  themes,
 }: ChatPanelProps) {
   const snapshot = useSyncExternalStore(chat.subscribe, chat.getSnapshot)
   const [tab, setTab] = useState("chat")
@@ -62,15 +64,18 @@ export function ChatPanel({
   return (
     <>
       <PanelHeader title={chat.roomName}>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Leave the chat"
-          title="Leave the chat"
-          onClick={onLeave}
-        >
-          <XIcon className="size-6" />
-        </Button>
+        <div className="flex shrink-0 gap-1">
+          {themes && <ThemeMenu />}
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Leave the chat"
+            title="Leave the chat"
+            onClick={onLeave}
+          >
+            <XIcon className="size-6" />
+          </Button>
+        </div>
       </PanelHeader>
 
       {!snapshot.online && (
