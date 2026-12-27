@@ -180,19 +180,49 @@ What they cover:
   because `createChat` gets its network as an argument.
 - **Signaling** (`signaling.test.ts`): a real server with real WebSockets.
 - **Browser** (`e2e/chat.spec.ts`): real WebRTC between separate browser contexts.
+- **Bad timing** (`e2e/connect.spec.ts`): real WebRTC too, but the test plays the
+  signaling server. It makes two offers cross, and loses one.
 
 ## Edge cases
 
-- **The signaling server goes down:** open chats keep working. The app reconnects
+**Connecting**
+
+- **Two people call each other at the same moment.** Normally only the newcomer calls,
+  but both can after a network problem. If both dropped their own offer to answer the
+  other one, neither call would work. So one of them always wins: the offer from the
+  person with the lowest id. This is the idea of "perfect negotiation". Its rollback
+  step isn't needed, because every offer starts a new connection.
+- **An offer or an answer gets lost.** If a call has no open channel after ten seconds,
+  the caller tries again.
+- **The other person is gone.** The signaling server tells the caller, who then stops
+  trying. When that person comes back, they call everyone themselves.
+- **Something arrives from an earlier attempt.** Every offer has an id, and the answer
+  and the network addresses carry the same id. What belongs to an older attempt is
+  ignored.
+- **The signaling server goes down.** Open chats keep working. The app reconnects
   every two seconds, and newcomers can join again after that.
-- **Someone loses their connection:** they reconnect with the same id and get what
-  they missed from the others.
-- **Someone reloads the page:** the tab remembers their name (`sessionStorage`) and
+
+**People who come and go**
+
+- **Someone loses their connection.** The others see "Ann left", and "Ann is back" once
+  it is repaired. Ann keeps the same id and can still edit older messages, and both
+  sides send each other what they missed.
+- **Someone reloads the page.** The tab remembers their name (`sessionStorage`) and
   joins again, until they leave with the X. They count as a new person: they get the
   history, but can no longer edit their older messages.
-- **A tab crashes:** the others see that person for some seconds, until WebRTC gives
-  up. A closed tab is noticed at once.
-- **Everyone leaves:** the messages are gone, because no server keeps them.
+- **A tab closes or crashes.** A closed tab says goodbye, so the others notice at once.
+  After a crash they see that person for some seconds, until WebRTC gives up.
+- **Everyone leaves.** The messages are gone, because no server keeps them.
+
+**Messages**
+
+- **Two people send at the same moment.** A counter in every message, with its id to
+  break a tie, gives everyone the same order.
+- **The same message arrives twice**, for example in the history of two people. The id
+  shows that it is the same one, and the newest edit wins.
+- **An edit and a delete cross.** The delete always wins.
+- **Someone sends nonsense, or tries to change your message.** Everything that comes in
+  is checked, and you can only change messages that came from your own connection.
 
 ## Trade-offs and known issues
 
@@ -207,10 +237,26 @@ What they cover:
   so a server would hold what is now only shared between the people in the room.
 - **History is trusted.** A dishonest person could send a changed history. Signed
   messages would solve that.
+- **Encrypted, but you trust the signaling server.** WebRTC encrypts everything between
+  two browsers. The signaling server passes on the keys that they check each other with,
+  so a dishonest server could put itself in between.
 - **No sign-in.** Anyone who knows the name of a room can join it, with any name.
 - **Searching the page** with the browser only finds the rows that are drawn,
   because the list is virtualized.
 - **No file sharing** yet.
+
+## With more time
+
+In this order:
+
+1. **A TURN server**, so that people behind strict networks can connect too.
+2. **Sign-in and closed rooms**, so that a name can be trusted and you can still edit
+   your messages after a reload.
+3. **Signed messages**, so that nobody can change the history or pretend to be someone
+   else, not even through the signaling server.
+4. **The database** described above, if keeping the history matters more than privacy.
+5. **A test with a screen reader**, and in Safari and Firefox. There are labels and
+   keyboard controls, but so far the tests only run in Chrome.
 
 ## Time spent
 
