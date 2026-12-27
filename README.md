@@ -212,7 +212,7 @@ pnpm simulate --people 5 --room retro                 # five people, in another 
 pnpm simulate --people 5 --live                       # on the live site
 ```
 
-Add `--show` to see their windows. Ten people is the limit, because everyone connects to
+Add `--show` to see their windows. 25 people is the limit, because everyone connects to
 everyone, and all of them run on your computer. This needs Google Chrome.
 
 ## Tests

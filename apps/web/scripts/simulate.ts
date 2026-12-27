@@ -10,7 +10,7 @@ import { chromium, type Browser, type Page } from "@playwright/test"
  */
 const HELP = `Usage: pnpm simulate [options]
 
-  --people <number>  How many people join, 1 to 10 (default: 3)
+  --people <number>  How many people join, 1 to 25 (default: 3)
   --live             Join the live site instead of localhost:3000
   --url <address>    Join a chat at another address
   --room <name>      The room (default: the one in the address, or the standard room)
@@ -20,8 +20,12 @@ const LOCAL = "http://localhost:3000"
 const LIVE = "https://p2p-chat.notert.io"
 
 /** Everyone connects to everyone, and all of them run on this computer. */
-const MAX_PEOPLE = 10
-const NAMES = "Emma Noah Sofia Liam Maja Oscar Nora Lucas Ella Hugo".split(" ")
+const MAX_PEOPLE = 25
+const NAMES = [
+  ..."Emma Noah Sofia Liam Maja Oscar Nora Lucas Ella Hugo".split(" "),
+  ..."Alma Elias Freja Theo Ingrid Axel Clara Felix Olivia Jonas".split(" "),
+  ..."Selma Viktor Amira Mateo Yuki".split(" "),
+]
 const LINES = [
   "Good morning everyone!",
   "Can you all hear me? 😄",
@@ -88,9 +92,11 @@ async function takePart(from: Browser, name: string, index: number) {
 
 async function talk(page: Page, name: string) {
   const composer = page.getByPlaceholder("Write to everyone")
+  // More people means that each of them says less. Someone starts soon, though.
+  let silence = Math.random() * 5000 * people
   for (;;) {
-    // More people means that each of them says less.
-    await pause((2000 + Math.random() * 6000) * people)
+    await pause(silence)
+    silence = (2000 + Math.random() * 6000) * people
     if (isStopping()) return
     const line = LINES[Math.floor(Math.random() * LINES.length)]
     // Key by key, so the others see that this person is typing.
