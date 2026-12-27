@@ -1,0 +1,61 @@
+import { z } from "zod"
+
+/**
+ * What browsers say to each other: JSON over a WebRTC data channel.
+ *
+ *   message  a new message
+ *   edit     new text for a message. The highest `rev` wins.
+ *   delete   the message is gone. A delete always wins over an edit.
+ *   history  every message the sender knows, in parts. Sent once, first thing
+ *            when a channel opens.
+ *   typing   the sender is writing something. Repeated while they go on, and
+ *            never stored.
+ *
+ * Only `history` names authors. For the others, the receiver knows who sent them
+ * from the channel they arrived on, so nobody can pretend to be someone else.
+ */
+export const MAX_TEXT = 2000
+
+const text = z.string().min(1).max(MAX_TEXT)
+const count = z.int().nonnegative()
+
+const messageSchema = z.object({
+  id: z.string(),
+  author: z.object({ id: z.string(), name: z.string() }),
+  text: z.string().max(MAX_TEXT),
+  /** Goes up by one for every message, so everyone sorts them the same way. */
+  clock: count,
+  /** Only shown to people. Computer clocks disagree, so never sort by it. */
+  sentAt: count,
+  /** How many times the text was edited. */
+  rev: count,
+  deleted: z.boolean(),
+})
+
+const eventSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("message"),
+    id: z.string(),
+    text,
+    clock: count,
+    sentAt: count,
+  }),
+  z.object({ type: z.literal("edit"), id: z.string(), text, rev: count }),
+  z.object({ type: z.literal("delete"), id: z.string() }),
+  z.object({ type: z.literal("history"), messages: z.array(messageSchema) }),
+  z.object({ type: z.literal("typing") }),
+])
+
+export type Message = z.infer<typeof messageSchema>
+export type ChatEvent = z.infer<typeof eventSchema>
+
+export const encode = (event: ChatEvent) => JSON.stringify(event)
+
+/** Another browser can send anything, so check it before using it. */
+export function decode(data: string): ChatEvent | undefined {
+  try {
+    return eventSchema.safeParse(JSON.parse(data)).data
+  } catch {
+    return undefined
+  }
+}

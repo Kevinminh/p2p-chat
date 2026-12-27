@@ -1,0 +1,26 @@
+{
+  "name": "@workspace/protocol",
+  "version": "0.0.1",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./chat": "./src/chat.ts",
+    "./room": "./src/room.ts",
+    "./signaling": "./src/signaling.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "lint": "eslint",
+    "format": "prettier --write \"**/*.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tanstack/eslint-config": "latest",
+    "eslint": "^10",
+    "typescript": "^6.0.2",
+    "vitest": "^5.1.2"
+  }
+}
