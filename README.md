@@ -209,7 +209,7 @@ then, and leave when you press Ctrl+C:
 ```bash
 pnpm simulate                                         # three people, on localhost:3000
 pnpm simulate --people 5 --room retro                 # five people, in another room
-pnpm simulate --url https://p2p-chat.notert.io        # on the live site
+pnpm simulate --people 5 --live                       # on the live site
 ```
 
 Add `--show` to see their windows. Ten people is the limit, because everyone connects to

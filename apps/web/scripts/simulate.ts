@@ -11,9 +11,13 @@ import { chromium, type Browser, type Page } from "@playwright/test"
 const HELP = `Usage: pnpm simulate [options]
 
   --people <number>  How many people join, 1 to 10 (default: 3)
-  --url <address>    The chat (default: http://localhost:3000)
+  --live             Join the live site instead of localhost:3000
+  --url <address>    Join a chat at another address
   --room <name>      The room (default: the one in the address, or the standard room)
   --show             Show their browser windows`
+
+const LOCAL = "http://localhost:3000"
+const LIVE = "https://p2p-chat.notert.io"
 
 /** Everyone connects to everyone, and all of them run on this computer. */
 const MAX_PEOPLE = 10
@@ -106,7 +110,8 @@ function readOptions() {
     const { values } = parseArgs({
       options: {
         people: { type: "string", default: "3" },
-        url: { type: "string", default: "http://localhost:3000" },
+        live: { type: "boolean", default: false },
+        url: { type: "string" },
         room: { type: "string" },
         show: { type: "boolean", default: false },
         help: { type: "boolean", default: false },
@@ -119,7 +124,9 @@ function readOptions() {
     const count = Number(values.people)
     if (!Number.isInteger(count) || count < 1 || count > MAX_PEOPLE)
       throw new Error(`--people has to be a number from 1 to ${MAX_PEOPLE}`)
-    const address = new URL(values.url)
+    if (values.live && values.url)
+      throw new Error("Use --live or --url, not both")
+    const address = new URL(values.url ?? (values.live ? LIVE : LOCAL))
     if (values.room) address.searchParams.set("room", values.room)
     return { people: count, url: address, show: values.show }
   } catch (error) {
