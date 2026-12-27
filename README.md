@@ -1,21 +1,152 @@
-# shadcn/ui monorepo template
+# Peer-to-peer chat
 
-This is a TanStack Start monorepo template with shadcn/ui.
+A chat panel for a meeting. Messages go straight from browser to browser over
+WebRTC data channels. A small signaling server introduces people to each other
+and never sees a message.
 
-## Adding components
+## Run it
 
-To add components to your app, run the following command at the root of your `web` app:
+You need Node 22.18 or newer, and pnpm.
 
 ```bash
-pnpm dlx shadcn@latest add button -c apps/web
+pnpm install
+pnpm dev
 ```
 
-This will place the ui components in the `packages/ui/src/components` directory.
+Open http://localhost:3000 in two or more windows and join with different names.
+Add `?room=retro` to the address for another room.
 
-## Using components
+| Command                       | What it does                                   |
+| ----------------------------- | ---------------------------------------------- |
+| `pnpm dev`                    | Web app on port 3000, signaling server on 8787 |
+| `pnpm test`                   | Unit and integration tests                     |
+| `pnpm --filter web test:e2e`  | Browser tests with real WebRTC. Needs Chrome   |
+| `pnpm typecheck`, `pnpm lint` | Static checks                                  |
+| `pnpm build`                  | Production build of the web app                |
 
-To use the components in your app, import them from the `ui` package.
+The web app looks for the signaling server on port 8787 of its own host. Set
+`VITE_SIGNALING_URL` to use another address.
 
-```tsx
-import { Button } from "@workspace/ui/components/button";
+## Run it with Docker
+
+On your own computer, without Node or pnpm:
+
+```bash
+docker compose -f docker-compose.local.yaml up --build
 ```
+
+On a server, `docker-compose.yaml` expects a proxy that handles domains and HTTPS.
+In Coolify, add the repository with the Docker Compose build pack, and then:
+
+1. Give `web` the domain `https://chat.example.com:3000`, and `signaling` the domain
+   `https://signaling.example.com:8787`. The number is the port inside the container.
+   Visitors don't type it.
+2. Set `VITE_SIGNALING_URL` to `wss://signaling.example.com`, available at build time.
+   The address becomes part of the browser code, so deploy again if you change it.
+
+## Architecture
+
+Every person has one direct connection to every other person (a full mesh).
+
+```
+Ann ── WebSocket ── signaling server ── WebSocket ── Bob     only to connect
+Ann ═══════════════ WebRTC data channel ═══════════ Bob     every message
+```
+
+1. A newcomer joins a room on the signaling server and hears who is there.
+2. They send each person an offer, and each person sends back an answer.
+3. Both sides exchange the network addresses they can be reached on.
+4. The data channel opens, and both send the messages they already have.
+
+| Where                        | Responsibility                                                    |
+| ---------------------------- | ----------------------------------------------------------------- |
+| `apps/signaling`             | Rooms, and passing on connection setup                            |
+| `packages/protocol`          | Every message type, and checking what comes in. Used by both apps |
+| `apps/web/src/chat/state.ts` | The chat rules, as pure functions                                 |
+| `apps/web/src/rtc/room.ts`   | WebRTC and the WebSocket. Knows nothing of chat                   |
+| `apps/web/src/chat/chat.ts`  | Ties the rules to the connections                                 |
+| `apps/web/src/components`    | The panel                                                         |
+| `packages/ui`                | Shared shadcn/ui components                                       |
+
+`packages/protocol` has one file for each subject: `room.ts` (people, joining),
+`signaling.ts` (connection setup) and `chat.ts` (what browsers send each other). A
+change there is a type error in every app that has to follow.
+
+## Layout
+
+- **Narrower than 768 px:** the panel from the design, with tabs for the
+  participants and the chat. It fills the screen on a phone.
+- **Wider:** the chat fills the window, with the participants in a sidebar on the
+  left. Lines stop growing at a width that is still easy to read.
+
+## Many messages
+
+The list is virtualized with TanStack Virtual, inside the Message Scroller of
+shadcn/ui: only the rows around the screen are in the page. To see it work, press
+the plus button and choose "Add 10,000 demo messages". A bar then shows how many
+rows are drawn. The demo messages exist in your own window only.
+
+## Message protocol
+
+JSON over one reliable, ordered data channel for each pair of people, defined in
+`packages/protocol/src/chat.ts`.
+
+| `type`    | Other fields                    | Meaning                                                        |
+| --------- | ------------------------------- | -------------------------------------------------------------- |
+| `message` | `id`, `text`, `clock`, `sentAt` | A new message                                                  |
+| `edit`    | `id`, `text`, `rev`             | New text. The highest `rev` wins                               |
+| `delete`  | `id`                            | Removes the text and keeps the row                             |
+| `history` | `messages`                      | What the sender knows, when a channel opens                    |
+| `typing`  | none                            | The sender is writing. Repeated while they go on, never stored |
+
+- **Who sent it** is not in the event. The receiver knows it from the channel, so
+  nobody can edit or delete someone else's message with these events.
+- **Order** comes from `clock`, a counter that goes up with every message, with the
+  `id` to break a tie. `sentAt` is only shown, because computer clocks disagree.
+- **Merging** gives the same result in any order, so it is safe that everyone sends
+  their history to a newcomer.
+
+## Logs
+
+- **The signaling server** prints every join, leave, offer, answer and ICE candidate,
+  with the names of the people and the room. In Coolify, that is the runtime log.
+- **The browser console** shows every event on the data channels, with its type,
+  sender and content, and the steps of each WebRTC connection.
+
+The server log can't show who typed or sent what, because messages never pass
+through a server. Network addresses are left out of it on purpose.
+
+## Tests
+
+- **Message checks** (`packages/protocol`) and **chat rules** (`state.test.ts`): pure
+  functions, no setup.
+- **Several people** (`chat.test.ts`): complete chats on a fake network. This works
+  because `createChat` gets its network as an argument.
+- **Signaling** (`signaling.test.ts`): a real server with real WebSockets.
+- **Browser** (`e2e/chat.spec.ts`): real WebRTC between separate browser contexts.
+
+## Edge cases
+
+- **The signaling server goes down:** open chats keep working. The app reconnects
+  every two seconds, and newcomers can join again after that.
+- **Someone loses their connection:** they reconnect with the same id and get what
+  they missed from the others.
+- **Someone reloads the page:** the tab remembers their name (`sessionStorage`) and
+  joins again, until they leave with the X. They count as a new person: they get the
+  history, but can no longer edit their older messages.
+- **A tab crashes:** the others see that person for some seconds, until WebRTC gives
+  up. A closed tab is noticed at once.
+- **Everyone leaves:** the messages are gone, because no server keeps them.
+
+## Trade-offs and known issues
+
+- **A full mesh** is simple and private, but every message is sent once for each
+  person. It fits a meeting, not hundreds of people.
+- **No TURN server.** Some strict networks block direct connections, and those need
+  a server that relays the encrypted traffic.
+- **History is trusted.** A dishonest person could send a changed history. Signed
+  messages would solve that.
+- **No sign-in.** Anyone who knows the name of a room can join it, with any name.
+- **Searching the page** with the browser only finds the rows that are drawn,
+  because the list is virtualized.
+- **No file sharing** yet.
