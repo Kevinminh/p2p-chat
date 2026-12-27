@@ -24,13 +24,18 @@ export type Room = {
   /** To one person, or to everyone. */
   send: (data: string, to?: string) => void
   leave: () => void
-  /** For a demo: takes the signaling server down for everyone, or back up. */
+  /** Another network can leave this out. The chat works without it. */
+  demo?: DemoControls
+}
+/** What DEV mode uses, to look inside the connections and to break them. */
+export type DemoControls = {
+  /** Takes the signaling server down for everyone, or back up. */
   setOutage: (isOn: boolean) => void
-  /** For a demo: cuts all connections of this tab, or makes them again. */
-  setOffline: (isOffline: boolean) => void
-  /** For a demo: only the TURN server on port 443 can still be reached. */
+  /** Cuts all connections of this tab, or makes them again. */
+  setOffline: (isOn: boolean) => void
+  /** Only the TURN server on port 443 can still be reached. */
   setFirewall: (isOn: boolean) => void
-  /** How every connection is doing right now, for the dev panel. */
+  /** How every connection is doing right now. */
   inspect: () => Promise<RoomInfo>
 }
 export type JoinRoom = (options: RoomOptions) => Room
@@ -296,26 +301,28 @@ export const joinRoom =
         }
       },
       leave,
-      setOutage,
-      setOffline,
-      setFirewall,
-      async inspect() {
-        const { OPEN, CONNECTING } = WebSocket
-        const state =
-          socket.readyState === OPEN
-            ? "open"
-            : socket.readyState === CONNECTING
-              ? "connecting"
-              : "closed"
-        return {
-          server: {
-            url,
-            state,
-            hasTurn: iceServers.some(isTurn),
-            hasTurn443: onPort443(iceServers).length > 0,
-          },
-          links: await Promise.all([...links.values()].map(inspectLink)),
-        }
+      demo: {
+        setOutage,
+        setOffline,
+        setFirewall,
+        async inspect() {
+          const { OPEN, CONNECTING } = WebSocket
+          const state =
+            socket.readyState === OPEN
+              ? "open"
+              : socket.readyState === CONNECTING
+                ? "connecting"
+                : "closed"
+          return {
+            server: {
+              url,
+              state,
+              hasTurn: iceServers.some(isTurn),
+              hasTurn443: onPort443(iceServers).length > 0,
+            },
+            links: await Promise.all([...links.values()].map(inspectLink)),
+          }
+        },
       },
     }
   }

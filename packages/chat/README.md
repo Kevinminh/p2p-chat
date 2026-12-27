@@ -105,6 +105,9 @@ chat.send("Hello")
 chat.leave()
 ```
 
+To use another network, write your own `joinRoom`. It needs `send` and `leave`. The
+controls of DEV mode are apart, in `demo`, and you can leave them out.
+
 `edit` and `remove` only change your own messages, and ignore every other id. For link
 previews, give `createChat` a fourth argument: `previewsFrom("/api/link-preview")`.
 

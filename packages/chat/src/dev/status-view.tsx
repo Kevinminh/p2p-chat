@@ -40,32 +40,34 @@ export function StatusView({ chat, info }: { chat: Chat; info?: RoomInfo }) {
           )}
         </Tile>
       </div>
-      <div className="grid gap-4 @5xl:grid-cols-3">
-        <DemoSwitch
-          label="Take this tab offline"
-          note="As if you lose your Wi-Fi. Write something, and the others get it when you are back."
-          isOn={isOffline}
-          onChange={chat.setOffline}
-        />
-        <DemoSwitch
-          label="Put this tab behind a strict firewall"
-          note={
-            info && !info.server.hasTurn443
-              ? "Only port 443 stays open. There is no TURN server on that port here, so you can't reach anyone."
-              : "Only port 443 stays open, so your connections go through the TURN server. Everyone connects again."
-          }
-          isOn={isBehindFirewall}
-          onChange={chat.setFirewall}
-          disabled={!online}
-        />
-        <DemoSwitch
-          label="Take the signaling server down"
-          note="For everyone on this site, for two minutes at most. Newcomers can't join, but people who are connected can keep chatting."
-          isOn={isDemoOutage}
-          onChange={chat.setOutage}
-          disabled={isOffline}
-        />
-      </div>
+      {chat.demo && (
+        <div className="grid gap-4 @5xl:grid-cols-3">
+          <DemoSwitch
+            label="Take this tab offline"
+            note="As if you lose your Wi-Fi. Write something, and the others get it when you are back."
+            isOn={isOffline}
+            onChange={chat.demo.setOffline}
+          />
+          <DemoSwitch
+            label="Put this tab behind a strict firewall"
+            note={
+              info && !info.server.hasTurn443
+                ? "Only port 443 stays open. There is no TURN server on that port here, so you can't reach anyone."
+                : "Only port 443 stays open, so your connections go through the TURN server. Everyone connects again."
+            }
+            isOn={isBehindFirewall}
+            onChange={chat.demo.setFirewall}
+            disabled={!online}
+          />
+          <DemoSwitch
+            label="Take the signaling server down"
+            note="For everyone on this site, for two minutes at most. Newcomers can't join, but people who are connected can keep chatting."
+            isOn={isDemoOutage}
+            onChange={chat.demo.setOutage}
+            disabled={isOffline}
+          />
+        </div>
+      )}
       <Facts
         facts={{
           Room: chat.roomName,

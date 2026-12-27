@@ -5,7 +5,12 @@ export { ChatRoom, type ChatRoomProps } from "./chat-room"
 export { ChatPanel, type ChatPanelProps } from "./components/chat-panel"
 export type { ChatExtras, MenuItem, RowCount } from "./extras"
 export { createChat, type Chat, type ChatSnapshot } from "./state/chat"
-export { joinRoom, type JoinRoom, type Room } from "./rtc/room"
+export {
+  joinRoom,
+  type DemoControls,
+  type JoinRoom,
+  type Room,
+} from "./rtc/room"
 export { previewsFrom } from "./previews/get-preview"
 export type { Message } from "@workspace/protocol/chat"
 export type { Peer } from "@workspace/protocol/room"

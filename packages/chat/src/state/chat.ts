@@ -107,6 +107,8 @@ export function createChat(
     },
   })
 
+  const { demo } = room
+
   /** Your own events follow the same rules as everyone else's. */
   const publish = (event: Parameters<typeof applyEvent>[2]) => {
     update(applyEvent(snapshot, me, event))
@@ -206,20 +208,20 @@ export function createChat(
       lastTyping = Date.now()
       broadcast({ type: "typing" })
     },
-    /** The state of every connection, for the dev panel. */
-    inspect: room.inspect,
-    /** Takes the signaling server down for everyone, or back up. */
-    setOutage: room.setOutage,
-    /** As if this tab loses its network. You keep your id and the messages. */
-    setOffline(isOffline: boolean) {
-      if (isOffline === snapshot.isOffline) return
-      update({ isOffline })
-      room.setOffline(isOffline)
-    },
-    setFirewall(isBehindFirewall: boolean) {
-      if (isBehindFirewall === snapshot.isBehindFirewall) return
-      update({ isBehindFirewall })
-      room.setFirewall(isBehindFirewall)
+    /** For DEV mode. Not every network has it. */
+    demo: demo && {
+      ...demo,
+      /** As if this tab loses its network. You keep your id and the messages. */
+      setOffline(isOffline: boolean) {
+        if (isOffline === snapshot.isOffline) return
+        update({ isOffline })
+        demo.setOffline(isOffline)
+      },
+      setFirewall(isBehindFirewall: boolean) {
+        if (isBehindFirewall === snapshot.isBehindFirewall) return
+        update({ isBehindFirewall })
+        demo.setFirewall(isBehindFirewall)
+      },
     },
     leave() {
       for (const timer of typingTimers.values()) clearTimeout(timer)

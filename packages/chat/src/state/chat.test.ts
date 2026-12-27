@@ -33,10 +33,6 @@ function setup(getPreview?: GetPreview) {
             members.splice(members.indexOf(me), 1)
             for (const other of members) other.onLeave(me.me)
           },
-          setOutage() {},
-          setOffline() {},
-          setFirewall() {},
-          inspect: () => Promise.reject(new Error("not in this test")),
         }
       },
       getPreview

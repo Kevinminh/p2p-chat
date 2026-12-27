@@ -10,12 +10,13 @@ export function useRoomInfo(chat?: Chat) {
 
   useEffect(() => {
     setInfo(undefined)
-    if (!chat) return
+    const demo = chat?.demo
+    if (!demo) return
     let isCurrent = true
     let timer: ReturnType<typeof setTimeout>
     const refresh = async () => {
       // A connection can close halfway. The next round shows that.
-      const next = await chat.inspect().catch(() => undefined)
+      const next = await demo.inspect().catch(() => undefined)
       if (!isCurrent) return
       if (next) setInfo(next)
       timer = setTimeout(refresh, REFRESH_MS)
