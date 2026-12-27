@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiLinkPreviewRouteImport } from './routes/api/link-preview'
+import { Route as ApiSuggestActionRouteImport } from './routes/api/suggest-action'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +23,40 @@ const ApiLinkPreviewRoute = ApiLinkPreviewRouteImport.update({
   path: '/api/link-preview',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSuggestActionRoute = ApiSuggestActionRouteImport.update({
+  id: '/api/suggest-action',
+  path: '/api/suggest-action',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/link-preview': typeof ApiLinkPreviewRoute
+  '/api/suggest-action': typeof ApiSuggestActionRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/link-preview': typeof ApiLinkPreviewRoute
+  '/api/suggest-action': typeof ApiSuggestActionRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/link-preview': typeof ApiLinkPreviewRoute
+  '/api/suggest-action': typeof ApiSuggestActionRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/link-preview'
+  fullPaths: '/' | '/api/link-preview' | '/api/suggest-action'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/link-preview'
-  id: '__root__' | '/' | '/api/link-preview'
+  to: '/' | '/api/link-preview' | '/api/suggest-action'
+  id: '__root__' | '/' | '/api/link-preview' | '/api/suggest-action'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiLinkPreviewRoute: typeof ApiLinkPreviewRoute
+  ApiSuggestActionRoute: typeof ApiSuggestActionRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +75,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiLinkPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/suggest-action': {
+      id: '/api/suggest-action'
+      path: '/api/suggest-action'
+      fullPath: '/api/suggest-action'
+      preLoaderRoute: typeof ApiSuggestActionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiLinkPreviewRoute: ApiLinkPreviewRoute,
+  ApiSuggestActionRoute: ApiSuggestActionRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

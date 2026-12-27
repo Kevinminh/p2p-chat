@@ -5,6 +5,8 @@ services:
       context: .
       target: web
     init: true
+    environment:
+      TYPESAFE_API_KEY: ${TYPESAFE_API_KEY:-}
     ports:
       - "3000:3000"
 

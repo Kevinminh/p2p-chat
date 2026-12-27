@@ -11,6 +11,9 @@ services:
         VITE_SIGNALING_URL: ${VITE_SIGNALING_URL:?}
     init: true
     restart: unless-stopped
+    environment:
+      # Optional. Without a key, there are no suggestions while people write.
+      TYPESAFE_API_KEY: ${TYPESAFE_API_KEY:-}
     expose:
       - "3000"
     healthcheck:
