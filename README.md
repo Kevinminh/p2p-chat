@@ -277,8 +277,9 @@ sends the `id`: everyone empties the text and keeps the row, marked as deleted.
 - **Order** comes from `clock`, a counter that goes up with every message, with the
   `id` to break a tie. `sentAt` is only shown, because computer clocks disagree.
 - **Delivered** means that the other browser said so. It answers every message, edit and
-  history with a `receipt` to the author. Your message shows "Not delivered yet" until the
-  first one arrives, and a check mark when everyone who is here now has it.
+  history with a `receipt` to the author. Your message shows a check mark when everyone who is here now has it. Until then it
+  says what it waits for: "Sending…", "Waiting for someone to connect" when nobody else
+  is, or "Will send when you're back online".
 - **Merging** gives the same result in any order, so it is safe that everyone sends
   their history to a newcomer.
 
@@ -389,8 +390,8 @@ would not depend on me remembering it:
 - **A participant disconnects and reconnects.** The others see "Ann left", and "Ann is
   back" once the connection is repaired, which the app does by itself. Ann keeps the same
   id and can still edit older messages. Both sides send each other everything they have,
-  so nobody misses a message, edit or delete. What Ann writes while offline shows "Not
-  delivered yet", and arrives when she is back, as long as the tab stays open.
+  so nobody misses a message, edit or delete. What Ann writes while offline shows "Will
+  send when you're back online", and arrives when she is back, as long as the tab stays open.
 - **A new participant joins.** Yes, they see the message history. Everyone who is there
   sends all the messages they know, also from people who already left. Duplicates are
   merged, so it doesn't matter who is first or if someone drops out halfway. If nobody is

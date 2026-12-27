@@ -112,15 +112,24 @@ export function receiptFor(
     .map((message) => ({ id: message!.id, rev: message!.rev }))
 }
 
-/** Did the newest text of our message reach the people who are here now? */
+/**
+ * Did the newest text of our message reach the people who are here now? Alone, every
+ * message is waiting for the same thing, so only the latest one says it.
+ */
 export function describeDelivery(
-  { receipts }: ChatState,
-  others: Peer[],
-  { id, rev }: Message
+  chat: Pick<ChatState, "receipts"> & { others: Peer[]; online: boolean },
+  { id, rev }: Message,
+  isLatest: boolean
 ) {
+  const { receipts, others, online } = chat
   const confirmed = receipts[id] ?? {}
   const has = (person: string) => (confirmed[person] ?? -1) >= rev
-  if (!Object.keys(confirmed).some(has)) return "Not delivered yet"
+  if (!Object.keys(confirmed).some(has)) {
+    if (others.length > 0) return "Sending…"
+    if (!online) return "Will send when you're back online"
+    // Not "to join": someone can be in the room while we can't reach them.
+    return isLatest ? "Waiting for someone to connect" : undefined
+  }
   const reached = others.filter((person) => has(person.id)).length
   return reached === others.length
     ? "Delivered"

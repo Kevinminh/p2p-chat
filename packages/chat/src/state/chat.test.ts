@@ -76,7 +76,7 @@ const screen = (chat: Chat) =>
 const delivery = (chat: Chat) => {
   const snapshot = chat.getSnapshot()
   const message = snapshot.messages[lastId(chat)]
-  return describeDelivery(snapshot, snapshot.others, message)
+  return describeDelivery(snapshot, message, true)
 }
 
 const lastId = (chat: Chat) =>
@@ -200,7 +200,7 @@ test("a message is delivered when the others confirm it", () => {
   const { join } = setup()
   const ann = join("Ann")
   ann.send("hello?")
-  expect(delivery(ann)).toBe("Not delivered yet")
+  expect(delivery(ann)).toBe("Will send when you're back online")
 
   const bob = join("Bob")
   expect(delivery(ann)).toBe("Delivered")
@@ -218,9 +218,9 @@ test("what you write or edit offline is delivered when you are back", () => {
   const before = lastId(ann)
   drop(ann, bob, () => {
     ann.edit(before, "changed")
-    expect(delivery(ann)).toBe("Not delivered yet")
+    expect(delivery(ann)).toBe("Will send when you're back online")
     ann.send("offline")
-    expect(delivery(ann)).toBe("Not delivered yet")
+    expect(delivery(ann)).toBe("Will send when you're back online")
   })
   expect(delivery(ann)).toBe("Delivered")
   expect(screen(bob)).toContain("Ann: changed (edited)")

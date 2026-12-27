@@ -64,6 +64,17 @@ export function MessageList({
     [localItems, messages, notices]
   )
 
+  const latestOfMine = useMemo(
+    () =>
+      items.findLast(
+        (item) =>
+          item.kind === "message" &&
+          item.message.author.id === chat.me.id &&
+          !item.message.deleted
+      )?.id,
+    [items, chat]
+  )
+
   const [editing, setEditing] = useState<string>()
   const [deleting, setDeleting] = useState<string>()
   const stopEditing = useCallback(() => setEditing(undefined), [])
@@ -151,7 +162,11 @@ export function MessageList({
                         isConnected={connected.has(item.message.author.id)}
                         delivery={
                           author === chat.me.id
-                            ? describeDelivery(snapshot, others, item.message)
+                            ? describeDelivery(
+                                snapshot,
+                                item.message,
+                                item.id === latestOfMine
+                              )
                             : undefined
                         }
                         isEditing={item.id === editing}

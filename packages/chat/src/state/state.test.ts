@@ -3,6 +3,7 @@ import type { Message } from "@workspace/protocol/chat"
 import {
   addNotice,
   applyEvent,
+  describeDelivery,
   emptyChat,
   timeline,
   type ChatState,
@@ -140,5 +141,39 @@ describe("timeline", () => {
     }))
     const state = run(ann, [{ type: "history", messages }])
     expect(timeline(state)[0].id).toBe("m9999")
+  })
+})
+
+describe("delivery", () => {
+  const cat = { id: "c", name: "Cat" }
+  const receipt: ChatEvent = {
+    type: "receipt",
+    messages: [{ id: "m1", rev: 0 }],
+  }
+  const written = run(ann, [message("m1")])
+  const received = run(bob, [receipt], written)
+
+  const delivery = (
+    state: ChatState,
+    others: (typeof ann)[],
+    { online = true, isLatest = true } = {}
+  ) =>
+    describeDelivery({ ...state, others, online }, state.messages.m1, isLatest)
+
+  test("says what an unconfirmed message is waiting for", () => {
+    expect(delivery(written, [bob])).toBe("Sending…")
+    expect(delivery(written, [bob], { online: false })).toBe("Sending…")
+    expect(delivery(written, [], { online: false })).toMatch(/back online/)
+    expect(delivery(written, [])).toBe("Waiting for someone to connect")
+    expect(delivery(written, [], { isLatest: false })).toBeUndefined()
+  })
+
+  test("counts who has the newest text", () => {
+    expect(delivery(received, [bob])).toBe("Delivered")
+    expect(delivery(received, [bob, cat])).toBe("Delivered to 1 of 2")
+    // Bob left after confirming it.
+    expect(delivery(received, [])).toBe("Delivered")
+    const edited = run(ann, [edit("m1", "new", 1)], received)
+    expect(delivery(edited, [bob])).toBe("Sending…")
   })
 })

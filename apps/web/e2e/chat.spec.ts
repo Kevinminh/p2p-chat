@@ -60,8 +60,13 @@ test("a newcomer gets the history, and a closed tab leaves", async ({
   const room = crypto.randomUUID()
   const ann = await join(browser, room, "Ann")
   await send(ann, "Before you came")
+  await send(ann, "Is anyone there?")
+  // Only the latest message says it, and not every one of them.
+  const waiting = messages(ann).getByText("Waiting for someone to connect")
+  await expect(waiting).toHaveCount(1)
   const bob = await join(browser, room, "Bob")
   await expect(messages(bob).getByText("Before you came")).toBeVisible()
+  await expect(messages(ann).getByText("Delivered")).toHaveCount(2)
 
   await bob.close({ runBeforeUnload: true })
   await expect(messages(ann).getByText("Bob left")).toBeVisible()
@@ -216,7 +221,7 @@ test("messages written offline arrive when the tab is back", async ({
   await ann.waitForTimeout(3000)
   await isWith(ann, 1)
   await expect(messages(bob).getByText("Offline message")).toHaveCount(0)
-  const waiting = messages(ann).getByText("Not delivered yet")
+  const waiting = messages(ann).getByText("Will send when you're back online")
   await expect(waiting).toHaveCount(5)
 
   await offline.click()
@@ -244,7 +249,9 @@ test("a strict firewall leaves no path without a TURN server", async ({
   await isWith(bob, 1)
   await send(ann, "Can you hear me?")
   await ann.waitForTimeout(2000)
-  await expect(messages(ann).getByText("Not delivered yet")).toBeVisible()
+  await expect(
+    messages(ann).getByText("Waiting for someone to connect")
+  ).toBeVisible()
 
   await firewall.click()
   await isWith(ann, 2)
