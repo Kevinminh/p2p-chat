@@ -27,7 +27,7 @@ export function EmojiPicker({ onPick, returnFocusTo }: Props) {
       <PopoverContent
         side="top"
         align="start"
-        finalFocus={returnFocusTo}
+        finalFocus={() => returnFocusTo.current}
         className="grid w-auto grid-cols-6 gap-1 p-2"
       >
         {EMOJIS.map((emoji) => (

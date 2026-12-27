@@ -17,7 +17,11 @@ export function MoreMenu({ items }: { items: MenuItem[] }) {
       >
         <PlusIcon className="size-6" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start" className="w-64">
+      <DropdownMenuContent
+        side="top"
+        align="start"
+        className="w-64 font-normal"
+      >
         <DropdownMenuGroup>
           {items.map(({ label, icon, onClick }) => (
             <DropdownMenuItem key={label} onClick={onClick}>

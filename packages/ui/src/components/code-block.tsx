@@ -113,8 +113,8 @@ function CodeBlockCopyButton({
           "hover:bg-foreground/5 dark:hover:bg-foreground/10",
           className
         )}
-        onClick={(event) => {
-          onClick?.(event)
+        onClick={(event, details) => {
+          onClick?.(event, details)
           navigator.clipboard
             .writeText(value)
             .then(() => setCopied(true))
@@ -122,13 +122,7 @@ function CodeBlockCopyButton({
         }}
         {...props}
       >
-        {copied ? (
-          <CheckIcon
-          />
-        ) : (
-          <CopyIcon
-          />
-        )}
+        {copied ? <CheckIcon /> : <CopyIcon />}
       </Button>
       <span aria-live="polite" className="sr-only">
         {copied ? "Copied" : ""}

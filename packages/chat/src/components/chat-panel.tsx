@@ -31,7 +31,7 @@ const regionProps = {
 }
 
 const tabStyle =
-  "h-full text-base font-semibold text-foreground data-active:text-primary!"
+  "h-full text-base font-semibold text-foreground data-[selected]:text-primary!"
 
 export type ChatPanelProps = ChatExtras & { chat: Chat; onLeave: () => void }
 
@@ -85,7 +85,7 @@ export function ChatPanel({
 
       <Tabs
         value={isWide ? "chat" : tab}
-        onValueChange={setTab}
+        onValueChange={(value) => value && setTab(value)}
         className="min-h-0 flex-1 gap-0 max-md:pt-3.5 md:flex-row!"
       >
         {isWide ? (

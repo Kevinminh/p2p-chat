@@ -1,3 +1,5 @@
+@layer ui-sdk;
+
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -126,5 +128,8 @@
     }
   body {
     @apply bg-background text-foreground;
+    }
+  html {
+    @apply font-sans;
     }
 }
