@@ -18,8 +18,9 @@ async function join(browser: Browser, name: string) {
   await page.addInitScript((url) => {
     const Original = WebSocket
     window.WebSocket = class extends Original {
-      constructor() {
-        super(url)
+      // Vite has a WebSocket too. It reloads the page when that one closes.
+      constructor(address: string | URL, protocols?: string | string[]) {
+        super(String(address).includes(":8787") ? url : address, protocols)
       }
     }
   }, `ws://localhost:${PORT}`)
