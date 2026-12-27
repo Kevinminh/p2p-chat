@@ -49,6 +49,14 @@ In Coolify, add the repository with the Docker Compose build pack, and then:
 2. Set `VITE_SIGNALING_URL` to `wss://signaling.example.com`, available at build time.
    The address becomes part of the browser code, so deploy again if you change it.
 
+The live version runs this way. Coolify shows the Compose file as one resource, with
+both apps inside it, and every push to `main` deploys them together:
+
+| App         | Address                         |
+| ----------- | ------------------------------- |
+| `web`       | https://p2p-chat.notert.io      |
+| `signaling` | `wss://p2p-signaling.notert.io` |
+
 ## Architecture
 
 Every person has one direct connection to every other person (a full mesh).
