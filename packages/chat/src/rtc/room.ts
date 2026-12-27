@@ -7,6 +7,7 @@ import {
   type Signal,
   type ToServer,
 } from "@workspace/protocol/signaling"
+import { onPort443 } from "./firewall"
 import { inspectLink, type RoomInfo } from "./inspect"
 
 type RoomOptions = {
@@ -27,6 +28,8 @@ export type Room = {
   setOutage: (isOn: boolean) => void
   /** For a demo: cuts all connections of this tab, or makes them again. */
   setOffline: (isOffline: boolean) => void
+  /** For a demo: only the TURN server on port 443 can still be reached. */
+  setFirewall: (isOn: boolean) => void
   /** How every connection is doing right now, for the dev panel. */
   inspect: () => Promise<RoomInfo>
 }
@@ -68,6 +71,7 @@ export const joinRoom =
     let socket: WebSocket
     /** Helps to find a path. The signaling server sends it when we join. */
     let iceServers: RTCIceServer[] = []
+    let isBehindFirewall = false
     let retry: ReturnType<typeof setTimeout>
 
     function connectToServer() {
@@ -100,6 +104,14 @@ export const joinRoom =
       disconnectFromServer()
       onOnline(false, false)
       for (const link of links.values()) close(link)
+    }
+
+    /** A page can't block ports, so this only uses what would get through. */
+    function setFirewall(isOn: boolean) {
+      log("webrtc", isOn ? "strict firewall is on" : "strict firewall is off")
+      isBehindFirewall = isOn
+      // Connections keep their settings, so make new ones.
+      for (const { peer } of [...links.values()]) call(peer)
     }
 
     function disconnectFromServer() {
@@ -170,7 +182,14 @@ export const joinRoom =
       const old = links.get(peer.id)
       if (old) close(old)
 
-      const pc = new RTCPeerConnection({ iceServers })
+      const pc = new RTCPeerConnection(
+        isBehindFirewall
+          ? {
+              iceServers: onPort443(iceServers),
+              iceTransportPolicy: "relay",
+            }
+          : { iceServers }
+      )
       // Both sides agree on channel 0, so neither has to announce it.
       const channel = pc.createDataChannel("chat", { negotiated: true, id: 0 })
       const link: Link = {
@@ -260,6 +279,7 @@ export const joinRoom =
       leave,
       setOutage,
       setOffline,
+      setFirewall,
       async inspect() {
         const { OPEN, CONNECTING } = WebSocket
         const state =
@@ -269,7 +289,12 @@ export const joinRoom =
               ? "connecting"
               : "closed"
         return {
-          server: { url, state, hasTurn: iceServers.some(isTurn) },
+          server: {
+            url,
+            state,
+            hasTurn: iceServers.some(isTurn),
+            hasTurn443: onPort443(iceServers).length > 0,
+          },
           links: await Promise.all([...links.values()].map(inspectLink)),
         }
       },

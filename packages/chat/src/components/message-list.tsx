@@ -1,4 +1,11 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react"
+import {
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FocusEvent,
+} from "react"
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual"
 import {
   MessageScroller,
@@ -108,7 +115,9 @@ export function MessageList({
           ref={viewport}
           aria-label="Messages"
           onScroll={onScroll}
-          className="[scrollbar-gutter:auto]"
+          onFocus={noteMouseFocus}
+          // Inside the edge, because the frame cuts off what sticks out.
+          className="[scrollbar-gutter:auto] focus-visible:outline-2 focus-visible:-outline-offset-2 data-by-mouse:outline-none!"
         >
           {/* Scrolling adds rows too, so new messages are announced below. */}
           <MessageScrollerContent aria-live="off" className="block">
@@ -177,6 +186,13 @@ export function MessageList({
     </MessageScrollerProvider>
   )
 }
+
+/**
+ * A click on a message focuses the list too, and then the next key, even Cmd, draws a
+ * line around it. Only people who get here with the keyboard need that line.
+ */
+const noteMouseFocus = ({ currentTarget: list }: FocusEvent<HTMLElement>) =>
+  list.toggleAttribute("data-by-mouse", !list.matches(":focus-visible"))
 
 const FOLLOW_UP_MS = 5 * 60 * 1000
 

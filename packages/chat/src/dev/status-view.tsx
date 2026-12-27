@@ -14,7 +14,7 @@ import { StateLabel } from "./state-label"
 
 /** Does everything work? The connection to each person has its own tab. */
 export function StatusView({ chat, info }: { chat: Chat; info?: RoomInfo }) {
-  const { online, isDemoOutage, isOffline, messages, clock } =
+  const { online, isDemoOutage, isOffline, isBehindFirewall, messages, clock } =
     useSyncExternalStore(chat.subscribe, chat.getSnapshot)
   const serverState = online
     ? "Connected"
@@ -26,7 +26,7 @@ export function StatusView({ chat, info }: { chat: Chat; info?: RoomInfo }) {
 
   return (
     <div className="flex flex-col gap-4 p-4">
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-2 @2xl:grid-cols-2 @5xl:grid-cols-4">
         <Tile title="Signaling server" note="Introduces people to each other">
           <StateLabel tone={online ? "good" : "bad"}>{serverState}</StateLabel>
         </Tile>
@@ -40,12 +40,23 @@ export function StatusView({ chat, info }: { chat: Chat; info?: RoomInfo }) {
           )}
         </Tile>
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 @5xl:grid-cols-3">
         <DemoSwitch
           label="Take this tab offline"
           note="As if you lose your Wi-Fi. Write something, and the others get it when you are back."
           isOn={isOffline}
           onChange={chat.setOffline}
+        />
+        <DemoSwitch
+          label="Put this tab behind a strict firewall"
+          note={
+            info && !info.server.hasTurn443
+              ? "Only port 443 stays open. There is no TURN server on that port here, so you can't reach anyone."
+              : "Only port 443 stays open, so your connections go through the TURN server. Everyone connects again."
+          }
+          isOn={isBehindFirewall}
+          onChange={chat.setFirewall}
+          disabled={!online}
         />
         <DemoSwitch
           label="Take the signaling server down"
@@ -142,11 +153,11 @@ function Tile({ title, note, children }: TileProps) {
     <div
       role="group"
       aria-label={title}
-      className="flex items-center justify-between gap-x-3 gap-y-1 rounded-md border px-3 py-2 sm:flex-col sm:items-start"
+      className="flex items-center justify-between gap-x-3 gap-y-1 rounded-md border px-3 py-2 @2xl:flex-col @2xl:items-start"
     >
-      <div className="sm:contents">
+      <div className="@2xl:contents">
         <p className="text-xs text-muted-foreground">{title}</p>
-        <p className="text-xs text-muted-foreground sm:order-last">{note}</p>
+        <p className="text-xs text-muted-foreground @2xl:order-last">{note}</p>
       </div>
       <div className="shrink-0">{children}</div>
     </div>

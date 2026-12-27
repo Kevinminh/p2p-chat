@@ -34,7 +34,7 @@ export function LogView({ entries }: { entries: LogEntry[] }) {
 
 /** Columns, so the texts line up. On a phone the text gets its own line. */
 const ROW =
-  "grid grid-cols-[auto_1fr_1rem] items-center gap-x-3 gap-y-1 px-4 py-1.5 sm:grid-cols-[auto_6.5rem_1fr_1rem]"
+  "grid grid-cols-[auto_1fr_1rem] items-center gap-x-3 gap-y-1 px-4 py-1.5 @2xl:grid-cols-[auto_6.5rem_1fr_1rem]"
 
 /** Entries never change, so a new one doesn't draw the others again. */
 const LogRow = memo(({ entry }: { entry: LogEntry }) => {
@@ -45,7 +45,7 @@ const LogRow = memo(({ entry }: { entry: LogEntry }) => {
         {time.format(at)}
       </time>
       <Badge variant={isWarning ? "destructive" : "secondary"}>{source}</Badge>
-      <span className="col-span-2 min-w-0 wrap-anywhere sm:col-span-1">
+      <span className="col-span-2 min-w-0 wrap-anywhere @2xl:col-span-1">
         {text}
       </span>
     </>
@@ -60,7 +60,7 @@ const LogRow = memo(({ entry }: { entry: LogEntry }) => {
             {line}
             <ChevronRightIcon
               aria-hidden
-              className="col-start-3 row-start-1 size-4 text-muted-foreground group-open:rotate-90 sm:col-start-4"
+              className="col-start-3 row-start-1 size-4 text-muted-foreground group-open:rotate-90 @2xl:col-start-4"
             />
           </summary>
           <pre className="mx-4 mb-2 max-h-60 overflow-auto rounded-md bg-muted p-2 whitespace-pre-wrap">

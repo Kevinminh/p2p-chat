@@ -4,7 +4,7 @@ import { Time } from "./time"
 
 export const NoticeRow = memo(function Row({ notice }: { notice: Notice }) {
   return (
-    <div className="flex items-center gap-3 px-3 md:gap-5 md:px-2 md:pl-4">
+    <div className="flex items-center gap-5 pr-3 pl-5 md:pr-2 md:pl-4">
       <InfoIcon />
       <p className="min-w-0 flex-1 text-base tracking-[-0.02em] wrap-break-word italic">
         {notice.text}

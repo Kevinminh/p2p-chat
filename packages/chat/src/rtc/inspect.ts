@@ -12,6 +12,7 @@ export type LinkInfo = {
 /** What the browser has measured. Empty until there is a connection. */
 export type LinkStats = {
   /** How the data travels. No addresses, because people share their screens. */
+  /** `protocol` is ours: to the other person, or to our TURN server. */
   path?: { local: string; remote: string; protocol: string }
   roundTripMs?: number
   messagesSent?: number
@@ -26,6 +27,8 @@ export type RoomInfo = {
     state: "connecting" | "open" | "closed"
     /** Can we use a TURN server when there is no direct path? */
     hasTurn: boolean
+    /** And also from behind a strict firewall? */
+    hasTurn443: boolean
   }
   links: LinkInfo[]
 }
@@ -69,7 +72,7 @@ export function readStats(stats: Stat[]): LinkStats {
       remote && {
         local: local.candidateType,
         remote: remote.candidateType,
-        protocol: local.protocol,
+        protocol: local.relayProtocol ?? local.protocol,
       },
     roundTripMs:
       pair?.currentRoundTripTime === undefined

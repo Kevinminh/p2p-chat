@@ -30,6 +30,12 @@ test("finds the path that is in use, without its addresses", () => {
   expect(JSON.stringify(stats)).not.toContain("192.168")
 })
 
+test("shows how we reach our TURN server", () => {
+  const relay = { ...local, candidateType: "relay", relayProtocol: "tls" }
+  const stats = readStats([{ ...pair, selected: true }, relay, remote])
+  expect(stats.path).toMatchObject({ local: "relay", protocol: "tls" })
+})
+
 test("finds the path in Firefox, which has no transport", () => {
   const stats = readStats([unused, { ...pair, selected: true }, local, remote])
   expect(stats.path?.remote).toBe("srflx")

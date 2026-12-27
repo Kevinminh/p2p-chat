@@ -143,7 +143,7 @@ test("10,000 demo messages stay fast, and stay in one window", async ({
   // Your own message takes you back to the end too.
   await messages(ann).evaluate((element) => element.scrollTo(0, 0))
   await send(ann, "Hi Bob")
-  await expect(messages(ann).getByText(/^Hi Bob/)).toBeInViewport()
+  await expect(ann.getByText("Hi Bob", { exact: true })).toBeInViewport()
   await expect(ann.getByText("Hi Ann", { exact: true })).toBeInViewport()
 
   // Bob, and people who join later, only get the real messages.
@@ -226,4 +226,53 @@ test("messages written offline arrive when the tab is back", async ({
   await expect(messages(ann).getByText("Delivered")).toHaveCount(5)
   await expect(messages(ann).getByText("Where is Ann?")).toHaveCount(1)
   await expect(messages(bob).getByText("Ann is back")).toBeVisible()
+})
+
+test("a strict firewall leaves no path without a TURN server", async ({
+  browser,
+}) => {
+  const room = crypto.randomUUID()
+  const ann = await join(browser, room, "Ann")
+  const bob = await join(browser, room, "Bob")
+  await isWith(ann, 2)
+  await ann.getByRole("button", { name: "DEV mode" }).click()
+  const firewall = ann.getByRole("switch", { name: "strict firewall" })
+  await expect(firewall).toHaveAccessibleDescription(/no TURN server/)
+
+  await firewall.click()
+  await isWith(ann, 1)
+  await isWith(bob, 1)
+  await send(ann, "Can you hear me?")
+  await ann.waitForTimeout(2000)
+  await expect(messages(ann).getByText("Not delivered yet")).toBeVisible()
+
+  await firewall.click()
+  await isWith(ann, 2)
+  await expect(messages(bob).getByText("Can you hear me?")).toBeVisible()
+})
+
+test("DEV mode can move to the right, and stays there", async ({ browser }) => {
+  const ann = await join(browser, crypto.randomUUID(), "Ann")
+  const composer = ann.getByPlaceholder("Write to everyone")
+  const panel = ann.getByRole("tabpanel", { name: "Status" })
+  /** Is the panel next to the chat, or below it? */
+  const isNextToChat = async () => {
+    const [a, b] = [await composer.boundingBox(), await panel.boundingBox()]
+    return b!.x >= a!.x + a!.width
+  }
+  await ann.getByRole("button", { name: "DEV mode" }).click()
+  await expect(panel).toBeVisible()
+  expect(await isNextToChat()).toBe(false)
+
+  await ann.getByRole("button", { name: "Move to the right" }).click()
+  await expect.poll(isNextToChat).toBe(true)
+  await ann.reload()
+  await expect(panel).toBeVisible()
+  await expect(composer).toBeVisible()
+  expect(await isNextToChat()).toBe(true)
+
+  // There is no room on the right in a narrow window.
+  await ann.setViewportSize({ width: 900, height: 700 })
+  await expect.poll(isNextToChat).toBe(false)
+  await expect(ann.getByRole("button", { name: /^Move to/ })).toBeHidden()
 })

@@ -40,7 +40,8 @@ export const Page = () => (
 
 Add `devTools` to get a button in the bottom right corner. It opens a panel with the
 state of every connection and a log of what happens. The panel is only downloaded when
-someone opens it, and without `devTools` there is no button.
+someone opens it, and without `devTools` there is no button. In a window of at least 1024 pixels wide, the
+panel can also move to the right side.
 
 You can also add things of your own. All three are optional:
 

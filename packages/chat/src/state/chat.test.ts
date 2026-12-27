@@ -25,6 +25,7 @@ function setup() {
         },
         setOutage() {},
         setOffline() {},
+        setFirewall() {},
         inspect: () => Promise.reject(new Error("not in this test")),
       }
     })

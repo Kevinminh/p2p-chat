@@ -1,6 +1,7 @@
 import { memo } from "react"
 import { CheckIcon, ClockIcon, PencilIcon, Trash2Icon } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
+import { cn } from "@workspace/ui/lib/utils"
 import {
   Message,
   MessageAvatar,
@@ -43,6 +44,9 @@ export const MessageRow = memo(function Row({
 }: Props) {
   const { id, author, text, sentAt, rev, deleted } = message
 
+  // Longer texts go below a long message on a phone, so that it keeps its width.
+  const isDelivered = delivery === "Delivered"
+
   const actions = isMine && !deleted && !isEditing && (
     <MessageActions
       onEdit={() => onStartEdit(id)}
@@ -54,13 +58,12 @@ export const MessageRow = memo(function Row({
     <Message
       role="article"
       aria-label={`${author.name}, ${formatTime(sentAt)}`}
-      className="rounded-md px-3 py-1 text-base leading-[1.4] tracking-[-0.02em] focus-within:bg-muted/40 hover:bg-muted/40 md:gap-3 md:px-2"
+      className="gap-3 rounded-md px-3 py-1 text-base leading-[1.4] tracking-[-0.02em] focus-within:bg-muted/40 hover:bg-muted/40 md:px-2"
     >
-      {/* The mockup has no pictures, so they are only in the wide layout. */}
       {isFollowUp ? (
-        <div className="hidden w-8 shrink-0 md:block" />
+        <div className="w-8 shrink-0" />
       ) : (
-        <MessageAvatar className="hidden self-start overflow-visible bg-transparent md:mt-0.5 md:flex">
+        <MessageAvatar className="mt-0.5 self-start overflow-visible bg-transparent">
           <PersonAvatar name={author.name} isConnected={isConnected} />
         </MessageAvatar>
       )}
@@ -68,8 +71,14 @@ export const MessageRow = memo(function Row({
       <MessageContent className="gap-0">
         {!isFollowUp && (
           <header className="flex items-center gap-1">
-            <h2 title={author.name} className="mr-auto truncate font-semibold">
-              {firstName(author.name)}
+            <h2
+              title={author.name}
+              className="mr-auto flex min-w-0 gap-1 font-semibold"
+            >
+              <span className="truncate">{firstName(author.name)}</span>
+              {isMine && (
+                <span className="font-normal text-muted-foreground">(you)</span>
+              )}
               {!isConnected && (
                 <span className="sr-only"> (not connected)</span>
               )}
@@ -89,13 +98,18 @@ export const MessageRow = memo(function Row({
             onCancel={onStopEdit}
           />
         ) : (
-          <div className="flex items-start gap-1">
+          <div
+            className={cn(
+              "flex items-start gap-x-2",
+              !isDelivered && "max-md:flex-wrap"
+            )}
+          >
             {deleted ? (
               <p className="text-muted-foreground italic">
                 This message was deleted
               </p>
             ) : (
-              <p className="min-w-0 flex-1 wrap-break-word whitespace-pre-wrap">
+              <p className="min-w-0 flex-1 wrap-break-word whitespace-pre-wrap max-md:basis-auto">
                 <LinkedText text={text} />
                 {rev > 0 && (
                   <span className="text-sm text-muted-foreground">
@@ -103,10 +117,14 @@ export const MessageRow = memo(function Row({
                     (edited)
                   </span>
                 )}
-                {delivery && <Delivery text={delivery} />}
               </p>
             )}
-            {isFollowUp && actions}
+            {isMine && !deleted && (
+              <div className="ml-auto flex shrink-0 items-center gap-1">
+                {isFollowUp && actions}
+                {delivery && <Delivery text={delivery} />}
+              </div>
+            )}
           </div>
         )}
       </MessageContent>
@@ -121,7 +139,7 @@ function Delivery({ text }: { text: string }) {
   return (
     <span
       title={text}
-      className="ml-1.5 inline-flex items-center gap-1 align-middle text-xs whitespace-nowrap text-muted-foreground select-none"
+      className="flex h-[1.4rem] items-center gap-1 text-xs whitespace-nowrap text-muted-foreground select-none"
     >
       <Icon aria-hidden className="size-3.5" />
       <span className={isDone ? "sr-only" : undefined}>{text}</span>

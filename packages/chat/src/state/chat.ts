@@ -23,6 +23,8 @@ export type ChatSnapshot = ChatState & {
   isDemoOutage: boolean
   /** Did DEV mode cut all connections of this tab? */
   isOffline: boolean
+  /** Does DEV mode act as if there is a strict firewall? */
+  isBehindFirewall: boolean
   /** The people we have an open channel to. We are not in this list. */
   others: Peer[]
   /** The others who are writing something right now. */
@@ -52,6 +54,7 @@ export function createChat(name: string, roomName: string, joinRoom: JoinRoom) {
     online: false,
     isDemoOutage: false,
     isOffline: false,
+    isBehindFirewall: false,
     others: [],
     typing: [],
   }
@@ -169,6 +172,11 @@ export function createChat(name: string, roomName: string, joinRoom: JoinRoom) {
       if (isOffline === snapshot.isOffline) return
       update({ isOffline })
       room.setOffline(isOffline)
+    },
+    setFirewall(isBehindFirewall: boolean) {
+      if (isBehindFirewall === snapshot.isBehindFirewall) return
+      update({ isBehindFirewall })
+      room.setFirewall(isBehindFirewall)
     },
     leave() {
       for (const timer of typingTimers.values()) clearTimeout(timer)

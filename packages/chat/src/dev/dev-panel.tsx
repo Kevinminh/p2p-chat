@@ -12,12 +12,13 @@ import { ParticipantsView } from "./participants-view"
 import { StatusView } from "./status-view"
 import { useRoomInfo } from "./use-room-info"
 
+/** Its layout follows its own width, because it can be at the bottom or on the right. */
 export function DevPanel({ chat }: { chat?: Chat }) {
   const entries = useSyncExternalStore(subscribeToLog, getLog)
   const info = useRoomInfo(chat)
 
   return (
-    <Tabs defaultValue="status" className="h-full gap-0">
+    <Tabs defaultValue="status" className="@container h-full gap-0">
       <div className="shrink-0 border-b px-2">
         <TabsList variant="line" className="h-9" aria-label="Developer tools">
           <TabsTrigger value="status">Status</TabsTrigger>

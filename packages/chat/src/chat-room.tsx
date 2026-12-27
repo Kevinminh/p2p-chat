@@ -63,10 +63,10 @@ function Room(props: ChatRoomProps) {
   }
 
   return (
-    <div className="flex size-full flex-col">
+    <div className="flex size-full flex-col lg:has-data-[dock=right]:flex-row">
       <div
         className={cn(
-          "bg-backdrop flex min-h-0 w-full flex-1 items-center justify-center",
+          "bg-backdrop flex min-h-0 w-full min-w-0 flex-1 items-center justify-center",
           chat ? "sm:max-md:p-6" : "overflow-y-auto p-4"
         )}
       >
