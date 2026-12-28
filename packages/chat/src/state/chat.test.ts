@@ -227,6 +227,24 @@ test("what you write or edit offline is delivered when you are back", () => {
   expect(screen(bob)).toContain("Ann: offline")
 })
 
+test("DEV mode sees if someone has the same messages", () => {
+  vi.useFakeTimers()
+  const { join } = setup()
+  const [ann, bob] = [join("Ann"), join("Bob")]
+  ann.send("hello")
+  const stop = ann.syncCheck.start()
+  const bobs = () => ann.syncCheck.getSnapshot()[bob.me.id]
+  expect(bobs()).toEqual({ state: "same", theirCount: 1 })
+
+  bob.send("hi")
+  vi.advanceTimersByTime(3000)
+  expect(bobs()).toEqual({ state: "same", theirCount: 2 })
+  bob.leave()
+  expect(bobs()).toBeUndefined()
+  stop()
+  vi.useRealTimers()
+})
+
 /** Asks nobody, and calls every page "About" and its address. */
 const fakePreview = async (url: string) => ({ title: `About ${url}` })
 const previewOf = (chat: Chat) =>

@@ -185,6 +185,12 @@ test("dev mode shows the connections and the log, but no addresses", async ({
   const link = tools.getByRole("listitem", { name: "Bob" })
   await expect(link.getByText("Connected", { exact: true })).toBeVisible()
   await expect(link.getByText("Direct", { exact: true })).toBeVisible()
+  await expect(link.getByText("Same chat")).toBeVisible()
+  // Bob came later, so he called.
+  const attempt = link.getByRole("group", { name: "Attempt 1" })
+  await expect(attempt).toContainText(
+    /Offer received \d.*Answer sent \d.*Channel open \d/
+  )
   await expect(link).not.toContainText(/\d+\.\d+\.\d+\.\d+/)
 
   await tools.getByRole("tab", { name: /^Log/ }).click()
@@ -205,6 +211,32 @@ test("dev mode shows the connections and the log, but no addresses", async ({
   await ann.reload()
   await expect(tools.getByRole("button", { name: "DEV mode" })).toBeVisible()
   await expect(tools.getByRole("tab", { name: /^Log/ })).toBeHidden()
+})
+
+test("a debug report can be copied, without what people wrote", async ({
+  browser,
+}) => {
+  const room = crypto.randomUUID()
+  const ann = await join(browser, room, "Ann")
+  await ann.context().grantPermissions(["clipboard-read", "clipboard-write"])
+  await join(browser, room, "Bob")
+  await isWith(ann, 2)
+  await send(ann, "Our secret plan")
+  await expect(messages(ann).getByText("Delivered")).toBeVisible()
+
+  await ann.getByRole("button", { name: "DEV mode" }).click()
+  await expect(ann.getByText("Same as 1 of 1")).toBeVisible()
+  await ann.getByRole("button", { name: "Copy debug report" }).click()
+  await expect(ann.getByText("Report copied")).toBeVisible()
+
+  const text = await ann.evaluate(() => navigator.clipboard.readText())
+  const report = JSON.parse(text)
+  expect(report.attempts[0].attempts[0].steps.open).toBeGreaterThan(0)
+  expect(report.log.length).toBeGreaterThan(5)
+  expect(text).not.toContain("secret plan")
+  // The version of the browser looks like an address too.
+  const { browser: _, ...rest } = report
+  expect(JSON.stringify(rest)).not.toMatch(/\d+\.\d+\.\d+\.\d+|\.local/)
 })
 
 test("messages written offline arrive when the tab is back", async ({

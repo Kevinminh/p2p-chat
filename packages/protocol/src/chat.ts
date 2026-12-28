@@ -17,6 +17,9 @@ import { previewSchema } from "./link-preview.ts"
  *            changes, and never stored. DEV mode uses it.
  *   typing   the sender is writing something. Repeated while they go on, and
  *            never stored.
+ *   compare  "which messages do you have?", for DEV mode.
+ *   fingerprint
+ *            the answer: a short text that only matches if the messages do.
  *
  * Only `history` names authors. For the others, the receiver knows who sent them
  * from the channel they arrived on, so nobody can pretend to be someone else.
@@ -65,6 +68,12 @@ const eventSchema = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("connected"), to: z.array(z.string()) }),
   z.object({ type: z.literal("typing") }),
+  z.object({ type: z.literal("compare") }),
+  z.object({
+    type: z.literal("fingerprint"),
+    value: z.string().max(100),
+    count,
+  }),
 ])
 
 export type Message = z.infer<typeof messageSchema>

@@ -108,6 +108,17 @@ test("a call that gets no answer is made again", async ({ browser }) => {
   await expect.poll(() => offers).toBe(1)
   await bob.clock.fastForward(10_000)
   await expectToChat(ann, bob)
+
+  // The first call is gone, but DEV mode remembers what went wrong.
+  await bob.getByRole("button", { name: "DEV mode" }).click()
+  await bob.getByRole("tab", { name: /^Participants/ }).click()
+  await bob.getByText("Earlier attempts (1)").click()
+  await expect(bob.getByRole("group", { name: "Attempt 1" })).toContainText(
+    "No answer came back"
+  )
+  await expect(bob.getByRole("group", { name: "Attempt 2" })).toContainText(
+    /Channel open \d/
+  )
 })
 
 test("nobody is called the first one before the server has answered", async ({
@@ -203,5 +214,17 @@ test("DEV mode counts the people and connections that are missing", async ({
   await bob.getByRole("tab", { name: /^Participants/ }).click()
   await expect(bob.getByRole("listitem", { name: "Cat" })).toContainText(
     "No connection"
+  )
+
+  // Bob's message never reaches Cat. Ann has it, and sees that Cat doesn't.
+  await expect(tile(ann, "Same chat")).toContainText("Same as 2 of 2")
+  await bob.getByPlaceholder("Write to everyone").fill("Where is Cat?")
+  await bob.keyboard.press("Enter")
+  await expect(tile(ann, "Same chat")).toContainText("Different from Cat", {
+    timeout: 15_000,
+  })
+  await ann.getByRole("tab", { name: /^Participants/ }).click()
+  await expect(ann.getByRole("listitem", { name: "Cat" })).toContainText(
+    "Different chat: 1 message here, 0 there"
   )
 })

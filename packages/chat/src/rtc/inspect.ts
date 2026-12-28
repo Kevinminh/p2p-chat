@@ -1,4 +1,5 @@
 import type { Peer } from "@workspace/protocol/room"
+import type { History } from "./attempts"
 import type { TurnState } from "./turn-test"
 
 /** The connection to one person, for the dev panel. */
@@ -37,6 +38,8 @@ export type RoomInfo = {
    */
   members: Peer[]
   links: LinkInfo[]
+  /** Every attempt to connect to someone, also when there is no link now. */
+  histories: History[]
 }
 
 type Inspected = {

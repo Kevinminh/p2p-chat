@@ -7,6 +7,15 @@ import {
   type Signal,
   type ToServer,
 } from "@workspace/protocol/signaling"
+import {
+  addCandidate,
+  addServerError,
+  createHistories,
+  end,
+  reach,
+  type Attempt,
+  type EndReason,
+} from "./attempts"
 import { onPort443 } from "./firewall"
 import { inspectLink, type RoomInfo } from "./inspect"
 import { createTurnTest } from "./turn-test"
@@ -48,6 +57,8 @@ type Link = {
   channel: RTCDataChannel
   /** The id of this attempt. The other side uses the same one. */
   call: string
+  /** What happened so far, for the dev panel. It outlives the link. */
+  attempt: Attempt
   /** The newcomer calls. They also call again if the connection breaks. */
   weCalled: boolean
   /** Calls again if the channel doesn't open in time. */
@@ -74,6 +85,7 @@ export const joinRoom =
   (url: string): JoinRoom =>
   ({ roomName, me, onOnline, onJoin, onLeave, onData }) => {
     const links = new Map<string, Link>()
+    const histories = createHistories()
     let socket: WebSocket
     /** Helps to find a path. The signaling server sends it when we join. */
     let iceServers: RTCIceServer[] | undefined
@@ -118,7 +130,7 @@ export const joinRoom =
     function disconnect() {
       disconnectFromServer()
       onOnline(false, false)
-      for (const link of links.values()) close(link)
+      for (const link of links.values()) close(link, "offline")
     }
 
     /** The back button can show this page again as it was, but disconnected. */
@@ -131,7 +143,10 @@ export const joinRoom =
       log("webrtc", isOn ? "strict firewall is on" : "strict firewall is off")
       isBehindFirewall = isOn
       // Connections keep their settings, so make new ones.
-      for (const { peer } of [...links.values()]) call(peer)
+      for (const link of [...links.values()]) {
+        close(link, "firewall")
+        call(link.peer)
+      }
     }
 
     function disconnectFromServer() {
@@ -166,7 +181,7 @@ export const joinRoom =
       if (message.type === "gone") {
         // They call us when they come back, so stop trying.
         const link = links.get(message.id)
-        if (link && isWaiting(link)) close(link)
+        if (link && isWaiting(link)) close(link, "gone")
         return
       }
 
@@ -200,13 +215,14 @@ export const joinRoom =
       inOrder(link, () => describe(link))
       link.retry = setTimeout(() => {
         log("webrtc", `${peer.name}: no connection yet, calling again`)
+        close(link, "timeout")
         call(peer)
       }, CALL_AGAIN_MS)
     }
 
     function open(peer: Peer, weCalled: boolean, id: string): Link {
       const old = links.get(peer.id)
-      if (old) close(old)
+      if (old) close(old, "replaced")
 
       const pc = new RTCPeerConnection(
         isBehindFirewall
@@ -218,11 +234,13 @@ export const joinRoom =
       )
       // Both sides agree on channel 0, so neither has to announce it.
       const channel = pc.createDataChannel("chat", { negotiated: true, id: 0 })
+      const attempt = histories.start(peer, { weCalled, isBehindFirewall })
       const link: Link = {
         peer,
         pc,
         channel,
         call: id,
+        attempt,
         weCalled,
         joined: false,
         queue: Promise.resolve(),
@@ -230,36 +248,47 @@ export const joinRoom =
       links.set(peer.id, link)
 
       pc.onicecandidate = ({ candidate }) => {
-        if (candidate) signal(peer, { call: id, candidate: candidate.toJSON() })
+        if (!candidate) return
+        addCandidate(attempt, "ourCandidate", candidate.candidate)
+        signal(peer, { call: id, candidate: candidate.toJSON() })
       }
+      pc.onicecandidateerror = (error) => addServerError(attempt, error)
       pc.onconnectionstatechange = () => {
         log("webrtc", `${peer.name}: ${pc.connectionState}`)
+        if (pc.connectionState === "connected") reach(attempt, "connected")
         if (pc.connectionState !== "failed") return
-        close(link)
+        close(link, "failed")
         if (weCalled) call(peer)
       }
       channel.onopen = () => {
         link.joined = true
+        reach(attempt, "open")
         clearTimeout(link.retry)
         log("webrtc", `${peer.name}: data channel open`)
         onJoin(peer, weCalled)
       }
       channel.onmessage = (event) => onData(peer, String(event.data))
-      channel.onclose = () => close(link)
+      channel.onclose = () => close(link, "closed")
       return link
     }
 
     async function receive(link: Link, data: Signal) {
-      if ("candidate" in data) return link.pc.addIceCandidate(data.candidate)
-      await link.pc.setRemoteDescription(data.description)
+      const { attempt, pc } = link
+      if ("candidate" in data) {
+        addCandidate(attempt, "theirCandidate", data.candidate.candidate)
+        return pc.addIceCandidate(data.candidate)
+      }
+      reach(attempt, data.description.type === "offer" ? "offer" : "answer")
+      await pc.setRemoteDescription(data.description)
       if (data.description.type === "offer") await describe(link)
     }
 
     /** Makes an offer, or an answer if we have just received an offer. */
-    async function describe({ pc, peer, call: id }: Link) {
+    async function describe({ pc, peer, call: id, attempt }: Link) {
       await pc.setLocalDescription()
-      if (pc.localDescription)
-        signal(peer, { call: id, description: pc.localDescription })
+      if (!pc.localDescription) return
+      signal(peer, { call: id, description: pc.localDescription })
+      reach(attempt, pc.localDescription.type === "offer" ? "offer" : "answer")
     }
 
     function signal(peer: Peer, data: Signal) {
@@ -271,12 +300,18 @@ export const joinRoom =
       link.queue = link.queue.then(step).catch((error) => {
         // Expected when the connection was closed or replaced during setup.
         warn("webrtc", `${link.peer.name}: setup stopped`, String(error))
+        // One candidate that doesn't work is no reason for the whole to fail.
+        const { attempt, pc } = link
+        const isEssential = !pc.localDescription || !pc.remoteDescription
+        if (isEssential && !attempt.ended && error instanceof Error)
+          attempt.setupError ??= error.name
       })
     }
 
-    function close(link: Link) {
+    function close(link: Link, reason: EndReason) {
       if (links.get(link.peer.id) !== link) return
       links.delete(link.peer.id)
+      end(link.attempt, reason)
       clearTimeout(link.retry)
       link.pc.close()
       if (link.joined) onLeave(link.peer)
@@ -338,6 +373,7 @@ export const joinRoom =
             },
             members,
             links: await Promise.all([...links.values()].map(inspectLink)),
+            histories: histories.read(),
           }
         },
       },

@@ -4,7 +4,9 @@ import type { JoinRoom } from "../rtc/room"
 import { warn } from "../log"
 import { newId } from "../new-id"
 import { firstLink } from "./links"
+import { fingerprint } from "./fingerprint"
 import { logEvent } from "./log"
+import { createSyncCheck } from "./sync-check"
 import {
   decode,
   encode,
@@ -93,6 +95,7 @@ export function createChat(
     },
     onLeave: (peer) => {
       stopTyping(peer)
+      syncCheck.forget(peer)
       update({
         others: snapshot.others.filter((p) => p.id !== peer.id),
         // From now on we don't hear it when this changes.
@@ -107,6 +110,8 @@ export function createChat(
       logEvent("received from", peer.name, event)
       if (!event) return
       if (event.type === "typing") return startTyping(peer)
+      if (event.type === "compare") return answerCompare(peer)
+      if (event.type === "fingerprint") return syncCheck.receive(peer, event)
       if (event.type === "connected")
         return update({
           connectedTo: { ...snapshot.connectedTo, [peer.id]: event.to },
@@ -121,6 +126,21 @@ export function createChat(
   })
 
   const { demo } = room
+
+  const syncCheck = createSyncCheck({
+    getOthers: () => snapshot.others,
+    getMessages: () => snapshot.messages,
+    ask: (peer) => sendTo(peer, { type: "compare" }),
+  })
+
+  function answerCompare(peer: Peer) {
+    const { messages } = snapshot
+    sendTo(peer, {
+      type: "fingerprint",
+      value: fingerprint(messages),
+      count: Object.keys(messages).length,
+    })
+  }
 
   /** Your own events follow the same rules as everyone else's. */
   const publish = (event: Parameters<typeof applyEvent>[2]) => {
@@ -227,6 +247,8 @@ export function createChat(
       lastTyping = Date.now()
       broadcast({ type: "typing" })
     },
+    /** For DEV mode: does everyone have the same messages? */
+    syncCheck,
     /** For DEV mode. Not every network has it. */
     demo: demo && {
       ...demo,
@@ -244,6 +266,7 @@ export function createChat(
     },
     leave() {
       for (const timer of typingTimers.values()) clearTimeout(timer)
+      syncCheck.stop()
       room.leave()
     },
   }

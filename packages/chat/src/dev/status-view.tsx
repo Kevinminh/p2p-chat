@@ -11,32 +11,42 @@ import type { DevSwitch } from "../extras"
 import type { RoomInfo } from "../rtc/inspect"
 import type { TurnState } from "../rtc/turn-test"
 import type { Chat, ChatSnapshot } from "../state/chat"
+import type { Syncs } from "../state/sync-check"
+import { CopyReport } from "./copy-report"
 import { describeMesh, describePeople } from "./describe-room"
+import { describeSyncs } from "./describe-sync"
 import { Facts } from "./facts"
 import { StateLabel, type Tone } from "./state-label"
 
 type StatusViewProps = {
   chat: Chat
   info?: RoomInfo
+  syncs: Syncs
   switches?: DevSwitch[]
 }
 
 /** Does everything work? The connection to each person has its own tab. */
-export function StatusView({ chat, info, switches = [] }: StatusViewProps) {
+export function StatusView({
+  chat,
+  info,
+  syncs,
+  switches = [],
+}: StatusViewProps) {
   const snapshot = useSyncExternalStore(chat.subscribe, chat.getSnapshot)
   const { online, isDemoOutage, isOffline, isBehindFirewall } = snapshot
-  const { messages, clock, connectedTo } = snapshot
+  const { messages, clock, others, connectedTo } = snapshot
   const serverState = online
     ? "Connected"
     : isDemoOutage
       ? "Down for a demo"
       : "Not connected"
+  const sameChat = describeSyncs(others, syncs)
   const all = Object.values(messages)
   const deleted = all.filter((message) => message.deleted).length
 
   return (
     <div className="flex flex-col gap-4 p-4">
-      <div className="grid gap-2 @2xl:grid-cols-2 @5xl:grid-cols-4">
+      <div className="grid gap-2 @2xl:grid-cols-2 @5xl:grid-cols-5">
         <Tile title="Signaling server" note="Introduces people to each other">
           <StateLabel tone={online ? "good" : "bad"}>{serverState}</StateLabel>
         </Tile>
@@ -47,7 +57,11 @@ export function StatusView({ chat, info, switches = [] }: StatusViewProps) {
             <TurnTile state={info.server.turn} />
           </>
         )}
+        <Tile title="Same chat" note="Your messages, compared with theirs">
+          <StateLabel tone={sameChat.tone}>{sameChat.text}</StateLabel>
+        </Tile>
       </div>
+      <CopyReport chat={chat} info={info} />
       <div className="grid gap-4 empty:hidden @2xl:grid-cols-2 @5xl:grid-cols-4">
         {chat.demo && (
           <>

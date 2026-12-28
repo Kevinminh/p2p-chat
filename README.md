@@ -250,16 +250,18 @@ many rows are drawn. The demo messages exist in your own window only.
 JSON over one reliable, ordered data channel for each pair of people, defined in
 `packages/protocol/src/chat.ts`.
 
-| `type`      | Other fields                    | Meaning                                                               |
-| ----------- | ------------------------------- | --------------------------------------------------------------------- |
-| `message`   | `id`, `text`, `clock`, `sentAt` | A new message                                                         |
-| `edit`      | `id`, `text`, `rev`             | New text. The highest `rev` wins                                      |
-| `delete`    | `id`                            | Removes the text and keeps the row                                    |
-| `history`   | `messages`                      | What the sender knows, when a channel opens                           |
-| `receipt`   | `messages`                      | "I have these messages of yours", each with its `id` and `rev`        |
-| `preview`   | `id`, `rev`, `preview`          | What is behind the first link of that text                            |
-| `connected` | `to`                            | The ids the sender has an open channel to, for DEV mode. Never stored |
-| `typing`    | none                            | The sender is writing. Repeated while they go on, never stored        |
+| `type`        | Other fields                    | Meaning                                                               |
+| ------------- | ------------------------------- | --------------------------------------------------------------------- |
+| `message`     | `id`, `text`, `clock`, `sentAt` | A new message                                                         |
+| `edit`        | `id`, `text`, `rev`             | New text. The highest `rev` wins                                      |
+| `delete`      | `id`                            | Removes the text and keeps the row                                    |
+| `history`     | `messages`                      | What the sender knows, when a channel opens                           |
+| `receipt`     | `messages`                      | "I have these messages of yours", each with its `id` and `rev`        |
+| `preview`     | `id`, `rev`, `preview`          | What is behind the first link of that text                            |
+| `connected`   | `to`                            | The ids the sender has an open channel to, for DEV mode. Never stored |
+| `compare`     | none                            | "Which messages do you have?", asked by DEV mode                      |
+| `fingerprint` | `value`, `count`                | The answer: a hash of all messages, and how many there are            |
+| `typing`      | none                            | The sender is writing. Repeated while they go on, never stored        |
 
 One message that is sent, edited and then deleted looks like this:
 
@@ -304,6 +306,21 @@ Its Status tab only shows what was checked:
   our connection to them failed, and names who is missing.
 - **Connection type** counts the connections in the whole room. Every browser tells the
   others who it is connected to. Two people who both can't reach you show as unknown.
+- **Same chat** compares a hash of your messages with everyone you are connected to, every
+  three seconds while the panel is open. A message can be on its way, so it only says
+  "Different" when two comparisons in a row give the same two hashes. It finds, for example,
+  someone who misses the messages of a person they can't reach.
+
+To find out why a connection fails:
+
+- **Participants** shows a timeline for each person: when the offer, the answer, the first
+  addresses, the path and the channel came, for the last five attempts. A failed attempt
+  stays there and says why, for example that no answer came back, or that no direct path
+  worked and there was no TURN server. It also lists the kinds of addresses on both sides,
+  and the STUN and TURN servers that gave an error.
+- **Copy debug report**, on the Status tab, copies all of this and the log as JSON, for a bug
+  report. It has the names of the people and the room, but no message text, drafts or
+  network addresses.
 
 The server log can't show who typed or sent what, because messages never pass
 through a server. Network addresses are left out of the logs and DEV mode on purpose,

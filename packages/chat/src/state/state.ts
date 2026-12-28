@@ -29,8 +29,11 @@ export const emptyChat: ChatState = {
   receipts: {},
 }
 
-/** Not these two, because they only say how things are at this moment. */
-type StoredEvent = Exclude<ChatEvent, { type: "typing" | "connected" }>
+/** Not these, because they only say how things are at this moment. */
+type StoredEvent = Exclude<
+  ChatEvent,
+  { type: "typing" | "connected" | "compare" | "fingerprint" }
+>
 
 /** `from` is the person on the other end of the channel the event came from. */
 export function applyEvent(

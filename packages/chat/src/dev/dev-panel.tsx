@@ -13,6 +13,7 @@ import { LogView } from "./log-view"
 import { ParticipantsView } from "./participants-view"
 import { StatusView } from "./status-view"
 import { useRoomInfo } from "./use-room-info"
+import { useSyncs } from "./use-syncs"
 
 export type DevPanelProps = {
   chat?: Chat
@@ -24,6 +25,7 @@ export type DevPanelProps = {
 export function DevPanel({ chat, hasSuggestions, switches }: DevPanelProps) {
   const entries = useSyncExternalStore(subscribeToLog, getLog)
   const info = useRoomInfo(chat)
+  const syncs = useSyncs(chat)
 
   return (
     <Tabs defaultValue="status" className="@container h-full gap-0">
@@ -47,13 +49,22 @@ export function DevPanel({ chat, hasSuggestions, switches }: DevPanelProps) {
       </div>
       <TabsContent value="status" className="min-h-0 overflow-y-auto">
         {chat ? (
-          <StatusView chat={chat} info={info} switches={switches} />
+          <StatusView
+            chat={chat}
+            info={info}
+            syncs={syncs}
+            switches={switches}
+          />
         ) : (
           <NotJoined />
         )}
       </TabsContent>
       <TabsContent value="participants" className="min-h-0 overflow-y-auto">
-        {chat ? <ParticipantsView info={info} /> : <NotJoined />}
+        {chat ? (
+          <ParticipantsView chat={chat} info={info} syncs={syncs} />
+        ) : (
+          <NotJoined />
+        )}
       </TabsContent>
       {hasSuggestions && (
         <TabsContent value="jev" className="min-h-0 overflow-y-auto">

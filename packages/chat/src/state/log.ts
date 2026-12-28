@@ -11,6 +11,8 @@ export function logEvent(
   event: ChatEvent | undefined
 ) {
   if (!event) return warn("data channel", `ignored data from ${who}`)
+  // Every few seconds, so they would push the rest out of the log.
+  if (event.type === "compare" || event.type === "fingerprint") return
   log(
     "data channel",
     `${event.type} ${direction} ${who}`,
