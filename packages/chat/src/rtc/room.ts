@@ -19,6 +19,7 @@ import {
 import { onPort443 } from "./firewall"
 import { inspectLink, type RoomInfo } from "./inspect"
 import { createTurnTest } from "./turn-test"
+import { watchLayers } from "./watch-layers"
 
 type RoomOptions = {
   roomName: string
@@ -287,6 +288,7 @@ export const joinRoom =
     async function describe({ pc, peer, call: id, attempt }: Link) {
       await pc.setLocalDescription()
       if (!pc.localDescription) return
+      watchLayers(pc, peer.name)
       signal(peer, { call: id, description: pc.localDescription })
       reach(attempt, pc.localDescription.type === "offer" ? "offer" : "answer")
     }

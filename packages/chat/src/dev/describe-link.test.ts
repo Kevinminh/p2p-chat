@@ -1,6 +1,6 @@
 import { expect, test } from "vitest"
 import type { LinkInfo } from "../rtc/inspect"
-import { describeState, isRelayed } from "./describe-link"
+import { describeState, describeTraffic, isRelayed } from "./describe-link"
 
 const link: LinkInfo = {
   peer: { id: "b", name: "Bob" },
@@ -30,4 +30,11 @@ test("a path is relayed when either side uses a TURN server", () => {
   expect(isRelayed(path("relay", "srflx"))).toBe(true)
   expect(isRelayed(path("host", "relay"))).toBe(true)
   expect(isRelayed(link)).toBe(false)
+})
+
+test("traffic leaves out what a browser doesn't count", () => {
+  expect(describeTraffic("packet", 1, 58)).toBe("1 packet, 58 B")
+  expect(describeTraffic("packet", 108, 107_123)).toBe("108 packets, 107.1 kB")
+  expect(describeTraffic("packet", undefined, 58)).toBe("58 B")
+  expect(describeTraffic("packet")).toBeUndefined()
 })

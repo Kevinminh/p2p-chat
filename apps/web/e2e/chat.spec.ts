@@ -191,9 +191,19 @@ test("dev mode shows the connections and the log, but no addresses", async ({
   await expect(attempt).toContainText(
     /Offer received \d.*Answer sent \d.*Channel open \d/
   )
+  const layer = (name: string) => link.getByRole("listitem", { name })
+  await expect(layer("Data channel")).toContainText(/Sent[1-9]\d* events?, /)
+  await expect(layer("SCTP")).toContainText("Stateconnected")
+  await expect(layer("DTLS")).toContainText(/VersionDTLS 1\.\dEncryption[A-Z]/)
+  await expect(layer("UDP")).toContainText(/Sent[1-9]\d* packets, /)
   await expect(link).not.toContainText(/\d+\.\d+\.\d+\.\d+/)
 
   await tools.getByRole("tab", { name: /^Log/ }).click()
+  await expect(tools.getByText("Bob: DTLS connected")).toBeVisible()
+  await expect(tools.getByText("Bob: SCTP connected")).toBeVisible()
+  await expect(
+    tools.getByText(/Bob: packets go over UDP, encrypted with .* \(DTLS/)
+  ).toBeVisible()
   await tools.getByText("message received from Bob").click()
   await expect(tools.getByText('"text": "Hi Ann"')).toBeVisible()
   await expect(tools).not.toContainText(/\d+\.\d+\.\d+\.\d+/)

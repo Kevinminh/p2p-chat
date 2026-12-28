@@ -1,4 +1,5 @@
 import type { LinkInfo } from "../rtc/inspect"
+import { describeBytes } from "../rtc/describe-layers"
 import type { Tone } from "./state-label"
 
 type State = { tone: Tone; text: string }
@@ -27,8 +28,11 @@ export function describeCandidate(type?: string) {
   return type && `${meaning[type] ?? "Unknown"} (${type})`
 }
 
-export function describeTraffic(events?: number, bytes?: number) {
-  if (events === undefined || bytes === undefined) return
-  const size = bytes < 1000 ? `${bytes} B` : `${(bytes / 1000).toFixed(1)} kB`
-  return `${events} ${events === 1 ? "event" : "events"}, ${size}`
+/** Such as "3 events, 1.2 kB". Leaves out what the browser doesn't count. */
+export function describeTraffic(unit: string, count?: number, bytes?: number) {
+  const parts = [
+    count !== undefined && `${count} ${count === 1 ? unit : `${unit}s`}`,
+    bytes !== undefined && describeBytes(bytes),
+  ].filter(Boolean)
+  return parts.length > 0 ? parts.join(", ") : undefined
 }

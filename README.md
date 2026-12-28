@@ -311,6 +311,18 @@ Its Status tab only shows what was checked:
   "Different" when two comparisons in a row give the same two hashes. It finds, for example,
   someone who misses the messages of a person they can't reach.
 
+To see what each protocol does, **Participants** also shows the layers that a message goes
+through on its way out:
+
+- **Data channel** carries the events of the chat.
+- **SCTP** splits long messages, sends lost parts again and keeps the order.
+- **DTLS** checks the key of the other browser, and then encrypts everything.
+- **UDP** carries the packets. To a TURN server this can also be TCP or TLS.
+
+Send a message, and the bytes grow on the way down. The log says when DTLS and SCTP connect
+or stop. Browsers only give states and totals, so there are no single packets here, and
+Safari doesn't count them. Certificate fingerprints are left out, like addresses.
+
 To find out why a connection fails:
 
 - **Participants** shows a timeline for each person: when the offer, the answer, the first

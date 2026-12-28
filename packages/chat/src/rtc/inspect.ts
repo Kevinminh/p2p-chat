@@ -9,6 +9,12 @@ export type LinkInfo = {
   connection: RTCPeerConnectionState
   ice: RTCIceConnectionState
   channel: RTCDataChannelState
+  /** Bytes that the app has sent, but SCTP hasn't passed on yet. */
+  waitingBytes?: number
+  /** Resends what gets lost and keeps the order. Exists once we have an offer. */
+  sctp?: { state: RTCSctpTransportState; maxMessageSize: number }
+  /** Encrypts everything that SCTP sends. */
+  dtls?: RTCDtlsTransportState
 } & LinkStats
 
 /** What the browser has measured. Empty until there is a connection. */
@@ -21,6 +27,21 @@ export type LinkStats = {
   messagesReceived?: number
   bytesSent?: number
   bytesReceived?: number
+  /** Everything on the network, so also what the layers in between add. */
+  packets?: {
+    sent?: number
+    received?: number
+    bytesSent?: number
+    bytesReceived?: number
+  }
+  /** How it is encrypted. No fingerprints, because they identify a browser. */
+  encryption?: {
+    /** Four hex digits, such as "FEFD". */
+    version?: string
+    cipher?: string
+    /** The client starts the handshake. */
+    role?: string
+  }
 }
 
 export type RoomInfo = {
@@ -58,6 +79,11 @@ export async function inspectLink(link: Inspected): Promise<LinkInfo> {
     connection: pc.connectionState,
     ice: pc.iceConnectionState,
     channel: channel.readyState,
+    waitingBytes: channel.bufferedAmount,
+    sctp: pc.sctp
+      ? { state: pc.sctp.state, maxMessageSize: pc.sctp.maxMessageSize }
+      : undefined,
+    dtls: pc.sctp?.transport.state,
     ...stats,
   }
 }
@@ -70,7 +96,7 @@ export function readStats(stats: Stat[]): LinkStats {
   const transport = stats.find((stat) => stat.type === "transport")
   const pair =
     byId(transport?.selectedCandidatePairId) ??
-    // Firefox marks the pair itself.
+    // Firefox before version 153 has no transport, and marks the pair itself.
     stats.find((stat) => stat.type === "candidate-pair" && stat.selected)
   const local = byId(pair?.localCandidateId)
   const remote = byId(pair?.remoteCandidateId)
@@ -91,5 +117,17 @@ export function readStats(stats: Stat[]): LinkStats {
     messagesReceived: channel?.messagesReceived,
     bytesSent: channel?.bytesSent,
     bytesReceived: channel?.bytesReceived,
+    // Safari counts the bytes, but not the packets.
+    packets: (transport ?? pair) && {
+      sent: transport?.packetsSent ?? pair?.packetsSent,
+      received: transport?.packetsReceived ?? pair?.packetsReceived,
+      bytesSent: transport?.bytesSent ?? pair?.bytesSent,
+      bytesReceived: transport?.bytesReceived ?? pair?.bytesReceived,
+    },
+    encryption: transport?.dtlsCipher && {
+      version: transport.tlsVersion,
+      cipher: transport.dtlsCipher,
+      role: transport.dtlsRole,
+    },
   }
 }

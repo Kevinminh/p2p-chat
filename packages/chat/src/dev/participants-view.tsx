@@ -6,15 +6,11 @@ import type { History } from "../rtc/attempts"
 import type { Chat } from "../state/chat"
 import type { Syncs } from "../state/sync-check"
 import { AttemptsView } from "./attempts-view"
-import {
-  describeCandidate,
-  describeState,
-  describeTraffic,
-  isRelayed,
-} from "./describe-link"
+import { describeCandidate, describeState, isRelayed } from "./describe-link"
 import { describePeople } from "./describe-room"
 import { describeSync } from "./describe-sync"
 import { Facts } from "./facts"
+import { LayersView } from "./layers-view"
 import { StateLabel } from "./state-label"
 
 type Props = { chat: Chat; info?: RoomInfo; syncs: Syncs }
@@ -109,14 +105,11 @@ function Participant({ link, history, sameChat }: ParticipantProps) {
         facts={{
           "Your address": describeCandidate(path?.local),
           "Their address": describeCandidate(path?.remote),
-          Protocol: path?.protocol.toUpperCase(),
           "Called by": link.weCalled ? "You" : peer.name,
-          Sent: describeTraffic(link.messagesSent, link.bytesSent),
-          Received: describeTraffic(link.messagesReceived, link.bytesReceived),
-          "Data channel": link.channel,
           ICE: link.ice,
         }}
       />
+      <LayersView link={link} />
       <Attempts history={history} />
     </>
   )
