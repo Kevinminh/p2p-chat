@@ -25,6 +25,10 @@ import {
 export type ChatSnapshot = ChatState & {
   /** Is there a connection to the signaling server? */
   online: boolean
+  /** Did the server ever let us in? Until then, we are a newcomer. */
+  hasJoined: boolean
+  /** Did the last attempt to reach the server fail? */
+  isUnreachable: boolean
   /** Is the signaling server down for a demo? */
   isDemoOutage: boolean
   /** Did DEV mode cut all connections of this tab? */
@@ -67,6 +71,8 @@ export function createChat(
   let snapshot: ChatSnapshot = {
     ...emptyChat,
     online: false,
+    hasJoined: false,
+    isUnreachable: false,
     isDemoOutage: false,
     isOffline: false,
     isBehindFirewall: false,
@@ -85,7 +91,13 @@ export function createChat(
   const room = joinRoom({
     roomName,
     me,
-    onOnline: (online, isDemoOutage) => update({ online, isDemoOutage }),
+    onOnline: (online, isDemoOutage) =>
+      update({
+        online,
+        hasJoined: snapshot.hasJoined || online,
+        isUnreachable: !online,
+        isDemoOutage,
+      }),
     onJoin: (peer, wasHereFirst) => {
       sendHistory(peer)
       update({ others: [...snapshot.others, peer] })

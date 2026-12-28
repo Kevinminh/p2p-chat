@@ -1,6 +1,13 @@
-import { lazy, Suspense, useEffect, useState } from "react"
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react"
 import { cn } from "@workspace/ui/lib/utils"
 import { JoinForm } from "./components/join-form"
+import { WaitingScreen } from "./components/waiting-screen"
 import { DevTools } from "./dev/dev-tools"
 import type { ChatExtras, DevSwitch } from "./extras"
 import { previewsFrom } from "./previews/get-preview"
@@ -24,8 +31,12 @@ export type ChatRoomProps = ChatExtras & {
   devSwitches?: DevSwitch[]
 }
 
+/** Before there is a chat, nothing can change. */
+const noChanges = () => () => {}
+
 /**
- * The join screen, and then the chat. It fills the element around it. It only
+ * The join screen, and then the chat. Who can't get in yet waits on a screen in
+ * between. It fills the element around it. It only
  * works in a browser, so don't render it on a server.
  */
 export function ChatRoom(props: ChatRoomProps) {
@@ -42,6 +53,11 @@ function Room(props: ChatRoomProps) {
   const storageKey = `joined:${roomName}`
   const [name, setName] = useState(() => sessionStorage.getItem(storageKey))
   const [chat, setChat] = useState<Chat>()
+  // This stays true, so whoever was in the chat keeps it when the server goes down.
+  const hasJoined = useSyncExternalStore(
+    chat?.subscribe ?? noChanges,
+    () => chat?.getSnapshot().hasJoined ?? false
+  )
 
   // Get the panel while someone types their name, so joining is instant.
   useEffect(() => {
@@ -79,15 +95,17 @@ function Room(props: ChatRoomProps) {
       <div
         className={cn(
           "bg-backdrop flex min-h-0 w-full min-w-0 flex-1 items-center justify-center",
-          chat ? "sm:max-md:p-6" : "overflow-y-auto p-4"
+          hasJoined ? "sm:max-md:p-6" : "overflow-y-auto p-4"
         )}
       >
-        {chat ? (
+        {chat && hasJoined ? (
           <div className="flex size-full flex-col overflow-hidden bg-card text-card-foreground sm:max-md:h-196 sm:max-md:max-h-full sm:max-md:w-96 sm:max-md:rounded-[10px] sm:max-md:shadow-lg">
             <Suspense>
               <ChatPanel chat={chat} onLeave={leave} {...extras} />
             </Suspense>
           </div>
+        ) : chat ? (
+          <WaitingScreen chat={chat} onCancel={leave} />
         ) : (
           !name && (
             <JoinForm

@@ -45,6 +45,8 @@ const report = makeReport({
       },
     },
     online: true,
+    hasJoined: true,
+    isUnreachable: false,
     isDemoOutage: false,
     isOffline: false,
     isBehindFirewall: false,

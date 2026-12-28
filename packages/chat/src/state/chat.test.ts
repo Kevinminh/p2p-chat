@@ -319,3 +319,26 @@ test("everyone knows who the others are connected to", () => {
   expect(seenByAnn(bob)).toBeUndefined()
   expect(seenByAnn(cat)).toEqual([ann.me.id])
 })
+
+test("only someone who never got in is a newcomer", () => {
+  let room!: Options
+  const chat = createChat("Ann", "standup", (options) => {
+    room = options
+    return { send() {}, leave() {} }
+  })
+  expect(chat.getSnapshot()).toMatchObject({
+    hasJoined: false,
+    isUnreachable: false,
+  })
+  room.onOnline(false, false)
+  expect(chat.getSnapshot()).toMatchObject({
+    hasJoined: false,
+    isUnreachable: true,
+  })
+  room.onOnline(true, false)
+  room.onOnline(false, false)
+  expect(chat.getSnapshot()).toMatchObject({
+    hasJoined: true,
+    isUnreachable: true,
+  })
+})

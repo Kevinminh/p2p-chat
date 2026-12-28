@@ -409,8 +409,10 @@ would not depend on me remembering it:
 - **Something arrives from an earlier attempt.** Every offer has an id, and the answer
   and the network addresses carry the same id. What belongs to an older attempt is
   ignored.
-- **The signaling server goes down.** Open chats keep working. The app reconnects
-  every two seconds, and newcomers can join again after that. DEV mode has a switch to try this.
+- **The signaling server goes down.** Whoever is in the chat keeps it. A newcomer sees a
+  waiting screen, because without the server nobody can introduce them. The app tries
+  again every two seconds, and lets them in when the server is back. There is no line:
+  everyone who waits gets in. DEV mode has a switch to try this.
 
 **People who come and go**
 

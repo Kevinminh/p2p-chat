@@ -3,6 +3,8 @@ import { expect, test, type Browser, type Page } from "@playwright/test"
 
 // This test takes the signaling server down, so it has one of its own.
 const PORT = 8790
+// An outage is for every room, so one test at a time.
+test.describe.configure({ mode: "serial" })
 let server: ChildProcess
 
 test.beforeAll(async () => {
@@ -13,7 +15,7 @@ test.beforeAll(async () => {
 })
 test.afterAll(() => void server.kill())
 
-async function join(browser: Browser, name: string) {
+async function join(browser: Browser, name: string, room = "outage") {
   const page = await (await browser.newContext()).newPage()
   await page.addInitScript((url) => {
     const Original = WebSocket
@@ -24,7 +26,7 @@ async function join(browser: Browser, name: string) {
       }
     }
   }, `ws://localhost:${PORT}`)
-  await page.goto("/?room=outage")
+  await page.goto(`/?room=${room}`)
   await page.getByLabel("Your name").fill(name)
   await page.getByRole("button", { name: "Join the chat" }).click()
   return page
@@ -58,15 +60,44 @@ test("while signaling is down, newcomers can't join but the chat goes on", async
     await expect(page.getByText("Connecting to the server…")).toBeVisible()
 
   const cat = await join(browser, "Cat")
+  const waiting = cat.getByRole("heading", { name: "Waiting to join" })
+  await expect(waiting).toBeVisible()
+  await expect(cat.getByText("down for a demo")).toBeVisible()
   await chat(ann, bob, "Can you read this?")
   await chat(bob, ann, "Yes, without the server")
   // Cat's browser tries again every two seconds.
   await cat.waitForTimeout(3000)
-  await isWith(cat, 1)
+  await expect(waiting).toBeVisible()
+  await expect(cat.getByPlaceholder("Write to everyone")).toBeHidden()
   await expect(outage).toBeChecked()
 
   await outage.click()
   for (const page of [ann, bob, cat]) await isWith(page, 3)
   await expect(outage).not.toBeChecked()
   await expect(messages(cat).getByText("Yes, without the server")).toBeVisible()
+})
+
+test("who was in the chat keeps it, even when they are alone", async ({
+  browser,
+}) => {
+  const ann = await join(browser, "Ann", "alone")
+  await isWith(ann, 1)
+  await ann.getByRole("button", { name: "DEV mode" }).click()
+  const outage = ann.getByRole("switch", { name: "Take the signaling server" })
+  await outage.click()
+  await expect(ann.getByText("Connecting to the server…")).toBeVisible()
+  await ann.getByPlaceholder("Write to everyone").fill("Still here")
+  await ann.keyboard.press("Enter")
+  await expect(messages(ann).getByText("Still here")).toBeVisible()
+
+  // A refresh makes her a newcomer, who can also stop waiting.
+  await ann.reload()
+  const waiting = ann.getByRole("heading", { name: "Waiting to join" })
+  await expect(waiting).toBeVisible()
+  await ann.getByRole("button", { name: "Cancel" }).click()
+  await ann.getByLabel("Your name").fill("Ann")
+  await ann.getByRole("button", { name: "Join the chat" }).click()
+  await expect(waiting).toBeVisible()
+  await outage.click()
+  await isWith(ann, 1)
 })

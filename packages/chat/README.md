@@ -120,7 +120,7 @@ In React, read the state with
 | Where                | What                                            |
 | -------------------- | ----------------------------------------------- |
 | `src/extras.ts`      | What an app can add                             |
-| `src/chat-room.tsx`  | The join screen, then the chat                  |
+| `src/chat-room.tsx`  | The join screen, the waiting screen, the chat   |
 | `src/state/state.ts` | The chat rules, as pure functions               |
 | `src/state/chat.ts`  | Ties the rules to the connections               |
 | `src/rtc/room.ts`    | WebRTC and the WebSocket. Knows nothing of chat |

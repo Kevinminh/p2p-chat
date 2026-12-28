@@ -121,15 +121,12 @@ test("a call that gets no answer is made again", async ({ browser }) => {
   )
 })
 
-test("nobody is called the first one before the server has answered", async ({
-  browser,
-}) => {
+test("a newcomer waits until the server has answered", async ({ browser }) => {
   let answer = () => {}
   const ann = await join(browser, "Ann", (from) => {
     answer = () => from.say({ type: "welcome", peers: [], iceServers: [] })
   })
-  await expect(ann.getByText("Connecting to the server…")).toBeVisible()
-  await expect(ann.getByText("You will see who is here")).toBeVisible()
+  await expect(ann.getByRole("heading", { name: "Connecting…" })).toBeVisible()
   await expect(ann.getByText("You are the first one here")).toBeHidden()
 
   answer()
