@@ -90,9 +90,11 @@ test("two people who call each other at the same moment connect", async ({
 test("a call that gets no answer is made again", async ({ browser }) => {
   const members: Member[] = []
   let offers = 0
+  // Nothing listens on this port, so every attempt has an error to show.
+  const iceServers = [{ urls: "stun:127.0.0.1:4999" }]
   const server: Server = (from, message) => {
     if (message.type === "join") {
-      from.say({ type: "welcome", peers: members.map(peer), iceServers: [] })
+      from.say({ type: "welcome", peers: members.map(peer), iceServers })
       members.push(from)
       return
     }
@@ -113,12 +115,17 @@ test("a call that gets no answer is made again", async ({ browser }) => {
   await bob.getByRole("button", { name: "DEV mode" }).click()
   await bob.getByRole("tab", { name: /^Participants/ }).click()
   await bob.getByText("Earlier attempts (1)").click()
-  await expect(bob.getByRole("group", { name: "Attempt 1" })).toContainText(
-    "No answer came back"
-  )
-  await expect(bob.getByRole("group", { name: "Attempt 2" })).toContainText(
-    /Channel open \d/
-  )
+  const failed = bob.getByRole("group", { name: "Attempt 1" })
+  const worked = bob.getByRole("group", { name: "Attempt 2" })
+  await expect(failed).toContainText("No answer came back")
+  await expect(worked).toContainText(/Channel open \d/)
+
+  // The server errors only matter for the call that failed.
+  const serverError = "STUN, port 4999, UDP: could not be reached"
+  await expect(failed.getByText(serverError)).toBeVisible()
+  await expect(worked.getByText(serverError)).toBeHidden()
+  await worked.getByText("Some STUN and TURN tries failed").click()
+  await expect(worked.getByText(serverError)).toBeVisible()
 })
 
 test("a newcomer waits until the server has answered", async ({ browser }) => {

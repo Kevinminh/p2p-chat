@@ -61,7 +61,6 @@ export function StatusView({
           <StateLabel tone={sameChat.tone}>{sameChat.text}</StateLabel>
         </Tile>
       </div>
-      <CopyReport chat={chat} info={info} />
       <div className="grid gap-4 empty:hidden @2xl:grid-cols-2 @5xl:grid-cols-4">
         {chat.demo && (
           <>
@@ -105,6 +104,7 @@ export function StatusView({
           "Your id": chat.me.id,
         }}
       />
+      <CopyReport chat={chat} info={info} />
     </div>
   )
 }

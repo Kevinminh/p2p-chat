@@ -1,5 +1,10 @@
 import { cn } from "@workspace/ui/lib/utils"
-import { STEPS, type Attempt, type History } from "../rtc/attempts"
+import {
+  STEPS,
+  type Attempt,
+  type History,
+  type ServerError,
+} from "../rtc/attempts"
 import {
   describeDuration,
   describeEnd,
@@ -94,14 +99,31 @@ function AttemptRow({ attempt, number }: { attempt: Attempt; number: number }) {
           {kinds(attempt.theirCandidates)}.
         </p>
       )}
-      {serverErrors.map((error) => (
-        <p
-          key={`${error.server} ${error.code}`}
-          className="text-xs text-muted-foreground"
-        >
-          {describeServerError(error)}
-        </p>
-      ))}
+      {serverErrors.length > 0 &&
+        (outcome?.isFailure ? (
+          <ServerErrors errors={serverErrors} />
+        ) : (
+          <details className="text-xs text-muted-foreground">
+            <summary className="cursor-pointer">
+              Some STUN and TURN tries failed
+            </summary>
+            <p className="my-1">
+              The browser tries every server from every network it has, such as
+              Wi-Fi and a VPN. It&apos;s normal that some of them fail.
+            </p>
+            <ServerErrors errors={serverErrors} />
+          </details>
+        ))}
     </div>
   )
 }
+
+const ServerErrors = ({ errors }: { errors: ServerError[] }) => (
+  <ul className="text-xs text-muted-foreground">
+    {errors.map((error) => (
+      <li key={`${error.server} ${error.code}`}>
+        {describeServerError(error)}
+      </li>
+    ))}
+  </ul>
+)

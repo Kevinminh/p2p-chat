@@ -329,10 +329,11 @@ To find out why a connection fails:
   addresses, the path and the channel came, for the last five attempts. A failed attempt
   stays there and says why, for example that no answer came back, or that no direct path
   worked and there was no TURN server. It also lists the kinds of addresses on both sides,
-  and the STUN and TURN servers that gave an error.
-- **Copy debug report**, on the Status tab, copies all of this and the log as JSON, for a bug
-  report. It has the names of the people and the room, but no message text, drafts or
-  network addresses.
+  and the STUN and TURN servers that gave an error. When the attempt worked, those errors
+  are behind one line, because it's normal that some servers fail on some networks.
+- **Copy debug report**, at the bottom of the Status tab, copies all of this and the log as
+  JSON, for a bug report. It has the names of the people and the room, but no message text,
+  drafts or network addresses.
 
 The server log can't show who typed or sent what, because messages never pass
 through a server. Network addresses are left out of the logs and DEV mode on purpose,
