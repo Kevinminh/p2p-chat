@@ -285,3 +285,19 @@ test("nobody sees a preview that the others would refuse", async () => {
   expect(previewOf(ann)).toBeUndefined()
   expect(previewOf(bob)).toBeUndefined()
 })
+
+test("everyone knows who the others are connected to", () => {
+  const { join, drop } = setup()
+  const [ann, bob, cat] = [join("Ann"), join("Bob"), join("Cat")]
+  const seenByAnn = (person: Chat) =>
+    ann.getSnapshot().connectedTo[person.me.id]
+  expect(seenByAnn(bob)).toEqual([ann.me.id, cat.me.id])
+  expect(seenByAnn(cat)).toEqual([ann.me.id, bob.me.id])
+
+  drop(cat, bob, () => expect(seenByAnn(bob)).toEqual([ann.me.id]))
+  expect(seenByAnn(bob)).toContain(cat.me.id)
+
+  bob.leave()
+  expect(seenByAnn(bob)).toBeUndefined()
+  expect(seenByAnn(cat)).toEqual([ann.me.id])
+})

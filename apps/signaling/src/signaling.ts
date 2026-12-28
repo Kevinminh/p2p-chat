@@ -92,6 +92,7 @@ function join(
     iceServers,
   })
   room.set(peer.id, member)
+  tellMembers(room, peer)
   log(
     `[signaling] ${quote(peer.name)} joined room ${quote(roomName)}, now ${room.size} in the room`
   )
@@ -99,12 +100,24 @@ function join(
   return () => {
     if (room.get(peer.id) === member) {
       room.delete(peer.id)
+      tellMembers(room)
       log(
         `[signaling] ${quote(peer.name)} left room ${quote(roomName)}, now ${room.size} in the room`
       )
     }
     if (room.size === 0) rooms.delete(roomName)
   }
+}
+
+/** Everyone hears who else is here now. A newcomer knows it from the welcome. */
+function tellMembers(room: Room, newcomer?: Peer) {
+  const peers = [...room.values()].map((m) => m.peer)
+  for (const { peer, socket } of room.values())
+    if (peer.id !== newcomer?.id)
+      send(socket, {
+        type: "members",
+        peers: peers.filter((p) => p.id !== peer.id),
+      })
 }
 
 function send(socket: WebSocket, message: FromServer) {

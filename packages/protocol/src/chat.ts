@@ -13,6 +13,8 @@ import { previewSchema } from "./link-preview.ts"
  *            message, an edit or a history, only to the person who wrote them.
  *   preview  what is behind the first link in a message. It follows a moment after
  *            the message, and belongs to the text with this `rev`.
+ *   connected  who the sender has an open channel to. Sent to everyone when that
+ *            changes, and never stored. DEV mode uses it.
  *   typing   the sender is writing something. Repeated while they go on, and
  *            never stored.
  *
@@ -61,6 +63,7 @@ const eventSchema = z.discriminatedUnion("type", [
     type: z.literal("receipt"),
     messages: z.array(z.object({ id: z.string(), rev: count })),
   }),
+  z.object({ type: z.literal("connected"), to: z.array(z.string()) }),
   z.object({ type: z.literal("typing") }),
 ])
 

@@ -66,8 +66,25 @@ const welcome = (peers: (typeof ann)[]) => ({
 test("a newcomer hears who is already in the room", async () => {
   const first = await join(ann)
   const second = await join(bob)
-  expect(first.inbox).toEqual([welcome([])])
   expect(second.inbox).toEqual([welcome([ann])])
+  await expect
+    .poll(() => first.inbox)
+    .toEqual([welcome([]), { type: "members", peers: [bob] }])
+})
+
+test("everyone hears it when someone leaves", async () => {
+  const cat = { id: "c", name: "Cat" }
+  const first = await join(ann)
+  const second = await join(bob)
+  const third = await join(cat)
+  second.socket.close()
+  for (const [client, other] of [
+    [first, cat],
+    [third, ann],
+  ] as const)
+    await expect
+      .poll(() => client.inbox.at(-1))
+      .toEqual({ type: "members", peers: [other] })
 })
 
 test("a signal reaches only the person it is for", async () => {

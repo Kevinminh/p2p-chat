@@ -9,6 +9,7 @@ import {
 } from "@workspace/protocol/signaling"
 import { onPort443 } from "./firewall"
 import { inspectLink, type RoomInfo } from "./inspect"
+import { createTurnTest } from "./turn-test"
 
 type RoomOptions = {
   roomName: string
@@ -75,7 +76,10 @@ export const joinRoom =
     const links = new Map<string, Link>()
     let socket: WebSocket
     /** Helps to find a path. The signaling server sends it when we join. */
-    let iceServers: RTCIceServer[] = []
+    let iceServers: RTCIceServer[] | undefined
+    /** Who else is in the room, also when our connection to them failed. */
+    let members: Peer[] = []
+    const testTurn = createTurnTest()
     let isBehindFirewall = false
     let isOffline = false
     let retry: ReturnType<typeof setTimeout>
@@ -145,6 +149,7 @@ export const joinRoom =
     function onServerMessage(message: FromServer) {
       if (message.type === "welcome") {
         iceServers = message.iceServers
+        members = message.peers
         onOnline(true, false)
         log(
           "signaling",
@@ -162,6 +167,11 @@ export const joinRoom =
         // They call us when they come back, so stop trying.
         const link = links.get(message.id)
         if (link && isWaiting(link)) close(link)
+        return
+      }
+
+      if (message.type === "members") {
+        members = message.peers
         return
       }
 
@@ -201,7 +211,7 @@ export const joinRoom =
       const pc = new RTCPeerConnection(
         isBehindFirewall
           ? {
-              iceServers: onPort443(iceServers),
+              iceServers: onPort443(iceServers ?? []),
               iceTransportPolicy: "relay",
             }
           : { iceServers }
@@ -317,9 +327,16 @@ export const joinRoom =
             server: {
               url,
               state,
-              hasTurn: iceServers.some(isTurn),
-              hasTurn443: onPort443(iceServers).length > 0,
+              // Offline, a test would still work, because this tab only pretends.
+              turn:
+                iceServers && !isOffline
+                  ? testTurn(
+                      isBehindFirewall ? onPort443(iceServers) : iceServers
+                    )
+                  : "unknown",
+              hasTurn443: onPort443(iceServers ?? []).length > 0,
             },
+            members,
             links: await Promise.all([...links.values()].map(inspectLink)),
           }
         },
@@ -329,9 +346,6 @@ export const joinRoom =
 
 /** We sent an offer, and there is no answer to it yet. */
 const isWaiting = ({ weCalled, pc }: Link) => weCalled && !pc.remoteDescription
-
-const isTurn = ({ urls }: RTCIceServer) =>
-  [urls].flat().some((url) => url.startsWith("turn"))
 
 const kindOf = (data: Signal) =>
   "candidate" in data ? "ICE candidate" : data.description.type

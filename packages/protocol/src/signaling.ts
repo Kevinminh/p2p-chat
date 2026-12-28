@@ -18,6 +18,8 @@ export type FromServer =
   | { type: "signal"; from: Peer; data: Signal }
   /** Your signal could not be delivered, because this person is not here. */
   | { type: "gone"; id: string }
+  /** Someone joined or left. This is everyone else who is in the room now. */
+  | { type: "members"; peers: Peer[] }
 
 /**
  * WebRTC setup data. The server passes it on without looking inside. `call` is

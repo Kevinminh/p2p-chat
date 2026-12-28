@@ -29,8 +29,8 @@ export const emptyChat: ChatState = {
   receipts: {},
 }
 
-/** Typing is not here, because it is gone after a moment. */
-type StoredEvent = Exclude<ChatEvent, { type: "typing" }>
+/** Not these two, because they only say how things are at this moment. */
+type StoredEvent = Exclude<ChatEvent, { type: "typing" | "connected" }>
 
 /** `from` is the person on the other end of the channel the event came from. */
 export function applyEvent(

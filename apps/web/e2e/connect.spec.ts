@@ -137,7 +137,7 @@ test("the browser asks the TURN server from the signaling server for a relay", a
   turn.bind(0, "127.0.0.1")
   await once(turn, "listening")
 
-  await join(browser, "Ann", (from, message) => {
+  const ann = await join(browser, "Ann", (from, message) => {
     if (message.type !== "join") return
     from.say({
       type: "welcome",
@@ -152,5 +152,56 @@ test("the browser asks the TURN server from the signaling server for a relay", a
     })
   })
   await expect.poll(() => requests).toBeGreaterThan(0)
+
+  // It never answers, so DEV mode may not say that it works.
+  await ann.getByRole("button", { name: "DEV mode" }).click()
+  const tile = ann.getByRole("group", { name: "TURN server" })
+  await expect(tile).toContainText("Testing")
+  await ann.clock.fastForward(10_000)
+  await expect(tile).toContainText("Not working")
   turn.close()
+})
+
+test("DEV mode counts the people and connections that are missing", async ({
+  browser,
+}) => {
+  const members: Member[] = []
+  const isBlocked = (a: string, b: string) => [a, b].sort().join() === "Bob,Cat"
+  const server: Server = (from, message) => {
+    if (message.type === "join") {
+      from.say({ type: "welcome", peers: members.map(peer), iceServers: [] })
+      members.push(from)
+      for (const member of members)
+        if (member !== from)
+          member.say({
+            type: "members",
+            peers: members.filter((other) => other !== member).map(peer),
+          })
+      return
+    }
+    const to = members.find((member) => member.id === message.to)!
+    // Bob and Cat never hear from each other, so they can't connect.
+    if (!isBlocked(from.name, to.name))
+      to.say({ type: "signal", from: peer(from), data: message.data })
+  }
+
+  const ann = await join(browser, "Ann", server)
+  const bob = await join(browser, "Bob", server)
+  await join(browser, "Cat", server)
+  for (const page of [ann, bob])
+    await page.getByRole("button", { name: "DEV mode" }).click()
+
+  const tile = (page: Page, name: string) => page.getByRole("group", { name })
+  await expect(tile(ann, "Participants")).toContainText("2 of 2 connected")
+  await expect(tile(ann, "Connection type")).toContainText(
+    "2 yours, 2 of 3 in the room. Missing: Bob and Cat"
+  )
+
+  // Cat called, so Bob has no attempt of his own to count.
+  await expect(tile(bob, "Participants")).toContainText("1 of 2 connected")
+  await expect(tile(bob, "Participants")).toContainText("Not connected: Cat")
+  await bob.getByRole("tab", { name: /^Participants/ }).click()
+  await expect(bob.getByRole("listitem", { name: "Cat" })).toContainText(
+    "No connection"
+  )
 })

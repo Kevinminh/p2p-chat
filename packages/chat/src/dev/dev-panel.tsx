@@ -44,7 +44,7 @@ export function DevPanel({ chat, hasSuggestions }: DevPanelProps) {
         {chat ? <StatusView chat={chat} info={info} /> : <NotJoined />}
       </TabsContent>
       <TabsContent value="participants" className="min-h-0 overflow-y-auto">
-        {chat ? <ParticipantsView links={info?.links ?? []} /> : <NotJoined />}
+        {chat ? <ParticipantsView info={info} /> : <NotJoined />}
       </TabsContent>
       {hasSuggestions && (
         <TabsContent value="jev" className="min-h-0 overflow-y-auto">

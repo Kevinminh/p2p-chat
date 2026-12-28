@@ -6,16 +6,19 @@ import {
   FieldLabel,
 } from "@workspace/ui/components/field"
 import { Switch } from "@workspace/ui/components/switch"
-import type { LinkInfo, RoomInfo } from "../rtc/inspect"
-import type { Chat } from "../state/chat"
-import { describeState, isRelayed } from "./describe-link"
+import type { Peer } from "@workspace/protocol/room"
+import type { RoomInfo } from "../rtc/inspect"
+import type { TurnState } from "../rtc/turn-test"
+import type { Chat, ChatSnapshot } from "../state/chat"
+import { describeMesh, describePeople } from "./describe-room"
 import { Facts } from "./facts"
-import { StateLabel } from "./state-label"
+import { StateLabel, type Tone } from "./state-label"
 
 /** Does everything work? The connection to each person has its own tab. */
 export function StatusView({ chat, info }: { chat: Chat; info?: RoomInfo }) {
-  const { online, isDemoOutage, isOffline, isBehindFirewall, messages, clock } =
-    useSyncExternalStore(chat.subscribe, chat.getSnapshot)
+  const snapshot = useSyncExternalStore(chat.subscribe, chat.getSnapshot)
+  const { online, isDemoOutage, isOffline, isBehindFirewall } = snapshot
+  const { messages, clock, connectedTo } = snapshot
   const serverState = online
     ? "Connected"
     : isDemoOutage
@@ -30,15 +33,13 @@ export function StatusView({ chat, info }: { chat: Chat; info?: RoomInfo }) {
         <Tile title="Signaling server" note="Introduces people to each other">
           <StateLabel tone={online ? "good" : "bad"}>{serverState}</StateLabel>
         </Tile>
-        <PeopleTile links={info?.links ?? []} />
-        <MeshTile links={info?.links ?? []} />
-        <Tile title="TURN server" note="For when there is no direct path">
-          {info && (
-            <StateLabel tone={info.server.hasTurn ? "good" : "waiting"}>
-              {info.server.hasTurn ? "Available" : "Not set up"}
-            </StateLabel>
-          )}
-        </Tile>
+        {info && (
+          <>
+            <PeopleTile info={info} />
+            <MeshTile info={info} connectedTo={connectedTo} />
+            <TurnTile state={info.server.turn} />
+          </>
+        )}
       </div>
       {chat.demo && (
         <div className="grid gap-4 @5xl:grid-cols-3">
@@ -110,40 +111,97 @@ function DemoSwitch(props: DemoSwitchProps) {
   )
 }
 
-function PeopleTile({ links }: { links: LinkInfo[] }) {
-  const connected = links.filter((link) => describeState(link).tone === "good")
-  const relayed = connected.filter(isRelayed).length
-  const isComplete = connected.length === links.length
+function PeopleTile({ info }: { info: RoomInfo }) {
+  const { others, connected, notConnected, relayed } = describePeople(info)
+  const paths = `${connected.length - relayed} direct, ${relayed} through TURN`
+  const problem = `Not connected: ${names(notConnected)}`
+  // Then nobody tells us who left, so they may not be here anymore.
+  const isOld = info.server.state !== "open"
 
   return (
     <Tile
       title="Participants"
-      note={`${connected.length - relayed} direct, ${relayed} through TURN`}
+      note={
+        notConnected.length === 0
+          ? paths
+          : `${paths}. ${problem}${isOld ? " (may have left)" : ""}`
+      }
     >
-      {links.length === 0 ? (
+      {others.length === 0 ? (
         <span className="font-medium">Nobody else yet</span>
       ) : (
-        <StateLabel tone={isComplete ? "good" : "waiting"}>
-          {connected.length} of {links.length} connected
+        <StateLabel tone={notConnected.length === 0 ? "good" : "waiting"}>
+          {connected.length} of {others.length} connected
         </StateLabel>
       )}
     </Tile>
   )
 }
 
-/** This app always uses a mesh, so only the numbers change. */
-function MeshTile({ links }: { links: LinkInfo[] }) {
-  const ours = links.filter((link) => describeState(link).tone === "good")
-  // Everyone has a connection to everyone else, and two people share each one.
-  const people = ours.length + 1
-  const inRoom = (people * (people - 1)) / 2
+type MeshTileProps = {
+  info: RoomInfo
+  connectedTo: ChatSnapshot["connectedTo"]
+}
+
+/** This app always uses a mesh, but not everyone may reach everyone. */
+function MeshTile({ info, connectedTo }: MeshTileProps) {
+  const mesh = describeMesh(info, connectedTo)
+  const note = [
+    `Connections: ${mesh.ours} yours, ${mesh.connected} of ${mesh.total} in the room`,
+    mesh.missing.length > 0 &&
+      `Missing: ${mesh.missing.map((pair) => names(pair, " and ")).join(", ")}`,
+    mesh.unknown > 0 && `Unknown: ${mesh.unknown}`,
+  ]
 
   return (
-    <Tile
-      title="Connection type"
-      note={`Connections: ${ours.length} yours, ${inRoom} in the room`}
-    >
-      <span className="font-medium">Full mesh (P2P)</span>
+    <Tile title="Connection type" note={note.filter(Boolean).join(". ")}>
+      {mesh.hasGap ? (
+        <StateLabel tone="waiting">Incomplete mesh (P2P)</StateLabel>
+      ) : (
+        <span className="font-medium">
+          {mesh.isComplete ? "Full mesh (P2P)" : "Mesh (P2P)"}
+        </span>
+      )}
+    </Tile>
+  )
+}
+
+const names = (people: Peer[], separator = ", ") =>
+  people.map((peer) => peer.name).join(separator)
+
+const TURN: Record<TurnState, { tone: Tone; text: string; note: string }> = {
+  unknown: {
+    tone: "waiting",
+    text: "Not tested",
+    note: "Tested when this tab is online",
+  },
+  none: {
+    tone: "waiting",
+    text: "Not set up",
+    note: "Without it, only direct connections work",
+  },
+  testing: {
+    tone: "waiting",
+    text: "Testing",
+    note: "Sending a test message through it",
+  },
+  works: {
+    tone: "good",
+    text: "Works",
+    note: "A test message got through. Tested every minute.",
+  },
+  fails: {
+    tone: "bad",
+    text: "Not working",
+    note: "We have its address, but a test message didn't get through",
+  },
+}
+
+function TurnTile({ state }: { state: TurnState }) {
+  const { tone, text, note } = TURN[state]
+  return (
+    <Tile title="TURN server" note={note}>
+      <StateLabel tone={tone}>{text}</StateLabel>
     </Tile>
   )
 }

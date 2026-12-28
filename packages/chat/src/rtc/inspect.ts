@@ -1,4 +1,5 @@
 import type { Peer } from "@workspace/protocol/room"
+import type { TurnState } from "./turn-test"
 
 /** The connection to one person, for the dev panel. */
 export type LinkInfo = {
@@ -26,10 +27,15 @@ export type RoomInfo = {
     url: string
     state: "connecting" | "open" | "closed"
     /** Can we use a TURN server when there is no direct path? */
-    hasTurn: boolean
-    /** And also from behind a strict firewall? */
+    turn: TurnState
+    /** Is there one for behind a strict firewall? This is not tested. */
     hasTurn443: boolean
   }
+  /**
+   * Everyone else in the room, as the signaling server last said. Some may have no
+   * link, because their connection failed.
+   */
+  members: Peer[]
   links: LinkInfo[]
 }
 

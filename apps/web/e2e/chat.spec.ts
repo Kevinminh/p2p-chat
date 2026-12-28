@@ -172,7 +172,7 @@ test("dev mode shows the connections and the log, but no addresses", async ({
   await tools.getByRole("button", { name: "DEV mode" }).click()
   await expect(tools.getByText("1 of 1 connected")).toBeVisible()
   await expect(
-    tools.getByText("Connections: 1 yours, 1 in the room")
+    tools.getByText("Connections: 1 yours, 1 of 1 in the room")
   ).toBeVisible()
 
   await tools.getByRole("tab", { name: /^Participants/ }).click()

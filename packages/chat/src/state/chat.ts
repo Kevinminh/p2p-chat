@@ -31,6 +31,8 @@ export type ChatSnapshot = ChatState & {
   isBehindFirewall: boolean
   /** The people we have an open channel to. We are not in this list. */
   others: Peer[]
+  /** Who each of the others is connected to, as they say themselves: ids. */
+  connectedTo: Record<string, string[] | undefined>
   /** The others who are writing something right now. */
   typing: Peer[]
 }
@@ -67,6 +69,7 @@ export function createChat(
     isOffline: false,
     isBehindFirewall: false,
     others: [],
+    connectedTo: {},
     typing: [],
   }
 
@@ -84,12 +87,18 @@ export function createChat(
     onJoin: (peer, wasHereFirst) => {
       sendHistory(peer)
       update({ others: [...snapshot.others, peer] })
+      sendConnected()
       if (gone.delete(peer.id)) notice(`${peer.name} is back`)
       else if (!wasHereFirst) notice(`${peer.name} joined`)
     },
     onLeave: (peer) => {
       stopTyping(peer)
-      update({ others: snapshot.others.filter((p) => p.id !== peer.id) })
+      update({
+        others: snapshot.others.filter((p) => p.id !== peer.id),
+        // From now on we don't hear it when this changes.
+        connectedTo: { ...snapshot.connectedTo, [peer.id]: undefined },
+      })
+      sendConnected()
       gone.add(peer.id)
       notice(`${peer.name} left`)
     },
@@ -98,6 +107,10 @@ export function createChat(
       logEvent("received from", peer.name, event)
       if (!event) return
       if (event.type === "typing") return startTyping(peer)
+      if (event.type === "connected")
+        return update({
+          connectedTo: { ...snapshot.connectedTo, [peer.id]: event.to },
+        })
       if (event.type === "message") stopTyping(peer)
       update(applyEvent(snapshot, peer, event))
 
@@ -122,6 +135,12 @@ export function createChat(
   const sendTo = (peer: Peer, event: ChatEvent) => {
     logEvent("sent to", peer.name, event)
     room.send(encode(event), peer.id)
+  }
+
+  /** So that everyone's DEV mode knows which connections exist in the room. */
+  const sendConnected = () => {
+    if (snapshot.others.length > 0)
+      broadcast({ type: "connected", to: snapshot.others.map((p) => p.id) })
   }
 
   const typingTimers = new Map<string, ReturnType<typeof setTimeout>>()

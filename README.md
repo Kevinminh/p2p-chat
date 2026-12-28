@@ -250,15 +250,16 @@ rows are drawn. The demo messages exist in your own window only.
 JSON over one reliable, ordered data channel for each pair of people, defined in
 `packages/protocol/src/chat.ts`.
 
-| `type`    | Other fields                    | Meaning                                                        |
-| --------- | ------------------------------- | -------------------------------------------------------------- |
-| `message` | `id`, `text`, `clock`, `sentAt` | A new message                                                  |
-| `edit`    | `id`, `text`, `rev`             | New text. The highest `rev` wins                               |
-| `delete`  | `id`                            | Removes the text and keeps the row                             |
-| `history` | `messages`                      | What the sender knows, when a channel opens                    |
-| `receipt` | `messages`                      | "I have these messages of yours", each with its `id` and `rev` |
-| `preview` | `id`, `rev`, `preview`          | What is behind the first link of that text                     |
-| `typing`  | none                            | The sender is writing. Repeated while they go on, never stored |
+| `type`      | Other fields                    | Meaning                                                               |
+| ----------- | ------------------------------- | --------------------------------------------------------------------- |
+| `message`   | `id`, `text`, `clock`, `sentAt` | A new message                                                         |
+| `edit`      | `id`, `text`, `rev`             | New text. The highest `rev` wins                                      |
+| `delete`    | `id`                            | Removes the text and keeps the row                                    |
+| `history`   | `messages`                      | What the sender knows, when a channel opens                           |
+| `receipt`   | `messages`                      | "I have these messages of yours", each with its `id` and `rev`        |
+| `preview`   | `id`, `rev`, `preview`          | What is behind the first link of that text                            |
+| `connected` | `to`                            | The ids the sender has an open channel to, for DEV mode. Never stored |
+| `typing`    | none                            | The sender is writing. Repeated while they go on, never stored        |
 
 One message that is sent, edited and then deleted looks like this:
 
@@ -294,6 +295,15 @@ sends the `id`: everyone empties the text and keeps the row, marked as deleted.
   path is direct, the round trip, and how much was sent. It has three switches for a demo: take
   your own tab offline, put it behind a strict firewall, or take the signaling server
   down for everyone, for two minutes at most.
+
+Its Status tab only shows what was checked:
+
+- **TURN server** says "Works" after a test message went through it. The tab connects to
+  itself with only that server in between, every minute while the panel is open.
+- **Participants** counts the people that the signaling server sees in the room, also when
+  our connection to them failed, and names who is missing.
+- **Connection type** counts the connections in the whole room. Every browser tells the
+  others who it is connected to. Two people who both can't reach you show as unknown.
 
 The server log can't show who typed or sent what, because messages never pass
 through a server. Network addresses are left out of the logs and DEV mode on purpose,

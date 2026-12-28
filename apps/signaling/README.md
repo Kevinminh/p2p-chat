@@ -31,6 +31,7 @@ directly. The key never leaves this server: browsers get a password that works f
    address (ICE candidate). The server passes it on without checking what is inside.
    If that person is not there, the sender gets `gone` back.
 3. When a connection closes, that person is out of the room.
+   Whenever someone joins or leaves, the others get `members`: everyone else who is there.
 4. Someone can send `outage`, for a demo. The server then closes every connection and
    refuses everyone, until someone ends it or two minutes have passed. The process keeps
    running, so it can come back.
