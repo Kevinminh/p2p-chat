@@ -35,17 +35,18 @@ export const Page = () => (
 
 Only the first two are required:
 
-| Prop               | Meaning                                                                 |
-| ------------------ | ----------------------------------------------------------------------- |
-| `roomName`         | Everyone who gives the same name ends up in the same chat               |
-| `signalingUrl`     | The WebSocket address of the signaling server                           |
-| `linkPreviewUrl`   | Shows a card under messages with a link. See [Endpoints](#endpoints)    |
-| `suggestionsUrl`   | Suggests an action while someone writes. See [Endpoints](#endpoints)    |
-| `themes`           | A button that chooses light, dark or a color theme                      |
-| `devTools`         | A button in the corner that opens the connections and a log             |
-| `menuItems`        | Items for the menu of the plus button. Without them, there is no button |
-| `localMessages`    | Messages before the chat, which only this window shows                  |
-| `renderListHeader` | Something above the messages. It gets the number of rows                |
+| Prop               | Meaning                                                                |
+| ------------------ | ---------------------------------------------------------------------- |
+| `roomName`         | Everyone who gives the same name ends up in the same chat              |
+| `signalingUrl`     | The WebSocket address of the signaling server                          |
+| `linkPreviewUrl`   | Shows a card under messages with a link. See [Endpoints](#endpoints)   |
+| `suggestionsUrl`   | Suggests an action while someone writes. See [Endpoints](#endpoints)   |
+| `themes`           | A button that chooses light, dark or a color theme                     |
+| `devTools`         | A button in the corner that opens the connections and a log            |
+| `menuItems`        | Items for the menu of the plus button. Without them, the button is off |
+| `devSwitches`      | Your own switches in the panel of `devTools`                           |
+| `localMessages`    | Messages before the chat, which only this window shows                 |
+| `renderListHeader` | Something above the messages. It gets the number of rows               |
 
 `apps/web/src/demo` uses the last three to fill the chat with 10,000 messages.
 

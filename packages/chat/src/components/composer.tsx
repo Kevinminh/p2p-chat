@@ -91,7 +91,7 @@ export function Composer({
           }}
         />
         <InputGroupAddon align="block-end">
-          {menuItems && <MoreMenu items={menuItems} />}
+          <MoreMenu items={menuItems} />
           <EmojiPicker onPick={insert} returnFocusTo={input} />
           {suggestionsUrl && <SuggestionSetting />}
           <InputGroupText className="ml-auto text-xs font-normal max-lg:hidden">

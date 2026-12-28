@@ -241,9 +241,9 @@ as a variable in Coolify. The key stays on the server.
 ## Many messages
 
 The list is virtualized with TanStack Virtual, inside the `MessageScroller` of
-`packages/ui`: only the rows around the screen are in the page. To see it work, press
-the plus button and choose "Add 10,000 demo messages". A bar then shows how many
-rows are drawn. The demo messages exist in your own window only.
+`packages/ui`: only the rows around the screen are in the page. To see it work, open
+DEV mode and turn on "Add 10,000 demo messages" in the Status tab. A bar then shows how
+many rows are drawn. The demo messages exist in your own window only.
 
 ## Message protocol
 
@@ -457,7 +457,7 @@ would not depend on me remembering it:
   Then there are no previews or suggestions for a minute, but the chat goes on.
 - **Searching the page** with the browser only finds the rows that are drawn,
   because the list is virtualized.
-- **No file sharing** yet.
+- **No file sharing** yet. The plus button from the mockups is there, but off.
 
 ## Future improvements
 

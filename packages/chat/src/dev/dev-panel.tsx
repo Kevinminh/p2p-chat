@@ -6,6 +6,7 @@ import {
   TabsTrigger,
 } from "@workspace/ui/components/tabs"
 import { getLog, subscribeToLog } from "../log"
+import type { DevSwitch } from "../extras"
 import type { Chat } from "../state/chat"
 import { JevView } from "./jev-view"
 import { LogView } from "./log-view"
@@ -13,10 +14,14 @@ import { ParticipantsView } from "./participants-view"
 import { StatusView } from "./status-view"
 import { useRoomInfo } from "./use-room-info"
 
-export type DevPanelProps = { chat?: Chat; hasSuggestions: boolean }
+export type DevPanelProps = {
+  chat?: Chat
+  hasSuggestions: boolean
+  switches?: DevSwitch[]
+}
 
 /** Its layout follows its own width, because it can be at the bottom or on the right. */
-export function DevPanel({ chat, hasSuggestions }: DevPanelProps) {
+export function DevPanel({ chat, hasSuggestions, switches }: DevPanelProps) {
   const entries = useSyncExternalStore(subscribeToLog, getLog)
   const info = useRoomInfo(chat)
 
@@ -41,7 +46,11 @@ export function DevPanel({ chat, hasSuggestions }: DevPanelProps) {
         </TabsList>
       </div>
       <TabsContent value="status" className="min-h-0 overflow-y-auto">
-        {chat ? <StatusView chat={chat} info={info} /> : <NotJoined />}
+        {chat ? (
+          <StatusView chat={chat} info={info} switches={switches} />
+        ) : (
+          <NotJoined />
+        )}
       </TabsContent>
       <TabsContent value="participants" className="min-h-0 overflow-y-auto">
         {chat ? <ParticipantsView info={info} /> : <NotJoined />}

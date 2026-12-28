@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react"
 import { cn } from "@workspace/ui/lib/utils"
 import { JoinForm } from "./components/join-form"
 import { DevTools } from "./dev/dev-tools"
-import type { ChatExtras } from "./extras"
+import type { ChatExtras, DevSwitch } from "./extras"
 import { previewsFrom } from "./previews/get-preview"
 import { joinRoom } from "./rtc/room"
 import { createChat, type Chat } from "./state/chat"
@@ -20,6 +20,8 @@ export type ChatRoomProps = ChatExtras & {
   linkPreviewUrl?: string
   /** A button in the corner that opens the connection details and the log. */
   devTools?: boolean
+  /** Your own switches in the panel of `devTools`. */
+  devSwitches?: DevSwitch[]
 }
 
 /**
@@ -32,7 +34,8 @@ export function ChatRoom(props: ChatRoomProps) {
 }
 
 function Room(props: ChatRoomProps) {
-  const { roomName, signalingUrl, linkPreviewUrl, devTools, ...extras } = props
+  const { roomName, signalingUrl, linkPreviewUrl, ...rest } = props
+  const { devTools, devSwitches, ...extras } = rest
 
   // The tab remembers who joined, so a refresh goes straight back into the room.
   // Other tabs have their own storage, so they can join with another name.
@@ -100,6 +103,7 @@ function Room(props: ChatRoomProps) {
         <DevTools
           chat={chat}
           hasSuggestions={extras.suggestionsUrl !== undefined}
+          switches={devSwitches}
         />
       )}
     </div>

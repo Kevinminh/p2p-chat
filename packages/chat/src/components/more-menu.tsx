@@ -9,10 +9,12 @@ import {
 import { InputGroupButton } from "@workspace/ui/components/input-group"
 import type { MenuItem } from "../extras"
 
-export function MoreMenu({ items }: { items: MenuItem[] }) {
+/** Without items, the button is still there, but off. */
+export function MoreMenu({ items = [] }: { items?: MenuItem[] }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
+        disabled={items.length === 0}
         render={<InputGroupButton size="icon-sm" aria-label="More options" />}
       >
         <PlusIcon className="size-6" />

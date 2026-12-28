@@ -3,7 +3,7 @@ export { ChatRoom, type ChatRoomProps } from "./chat-room"
 
 /** The parts, for an app that brings its own join screen or its own UI. */
 export { ChatPanel, type ChatPanelProps } from "./components/chat-panel"
-export type { ChatExtras, MenuItem, RowCount } from "./extras"
+export type { ChatExtras, DevSwitch, MenuItem, RowCount } from "./extras"
 export { createChat, type Chat, type ChatSnapshot } from "./state/chat"
 export {
   joinRoom,

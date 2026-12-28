@@ -7,6 +7,7 @@ import {
 } from "@workspace/ui/components/field"
 import { Switch } from "@workspace/ui/components/switch"
 import type { Peer } from "@workspace/protocol/room"
+import type { DevSwitch } from "../extras"
 import type { RoomInfo } from "../rtc/inspect"
 import type { TurnState } from "../rtc/turn-test"
 import type { Chat, ChatSnapshot } from "../state/chat"
@@ -14,8 +15,14 @@ import { describeMesh, describePeople } from "./describe-room"
 import { Facts } from "./facts"
 import { StateLabel, type Tone } from "./state-label"
 
+type StatusViewProps = {
+  chat: Chat
+  info?: RoomInfo
+  switches?: DevSwitch[]
+}
+
 /** Does everything work? The connection to each person has its own tab. */
-export function StatusView({ chat, info }: { chat: Chat; info?: RoomInfo }) {
+export function StatusView({ chat, info, switches = [] }: StatusViewProps) {
   const snapshot = useSyncExternalStore(chat.subscribe, chat.getSnapshot)
   const { online, isDemoOutage, isOffline, isBehindFirewall } = snapshot
   const { messages, clock, connectedTo } = snapshot
@@ -41,34 +48,39 @@ export function StatusView({ chat, info }: { chat: Chat; info?: RoomInfo }) {
           </>
         )}
       </div>
-      {chat.demo && (
-        <div className="grid gap-4 @5xl:grid-cols-3">
-          <DemoSwitch
-            label="Take this tab offline"
-            note="As if you lose your Wi-Fi. Write something, and the others get it when you are back."
-            isOn={isOffline}
-            onChange={chat.demo.setOffline}
-          />
-          <DemoSwitch
-            label="Put this tab behind a strict firewall"
-            note={
-              info && !info.server.hasTurn443
-                ? "Only port 443 stays open. There is no TURN server on that port here, so you can't reach anyone."
-                : "Only port 443 stays open, so your connections go through the TURN server. Everyone connects again."
-            }
-            isOn={isBehindFirewall}
-            onChange={chat.demo.setFirewall}
-            disabled={!online}
-          />
-          <DemoSwitch
-            label="Take the signaling server down"
-            note="For everyone on this site, for two minutes at most. Newcomers can't join, but people who are connected can keep chatting."
-            isOn={isDemoOutage}
-            onChange={chat.demo.setOutage}
-            disabled={isOffline}
-          />
-        </div>
-      )}
+      <div className="grid gap-4 empty:hidden @2xl:grid-cols-2 @5xl:grid-cols-4">
+        {chat.demo && (
+          <>
+            <DemoSwitch
+              label="Take this tab offline"
+              note="As if you lose your Wi-Fi. Write something, and the others get it when you are back."
+              isOn={isOffline}
+              onChange={chat.demo.setOffline}
+            />
+            <DemoSwitch
+              label="Put this tab behind a strict firewall"
+              note={
+                info && !info.server.hasTurn443
+                  ? "Only port 443 stays open. There is no TURN server on that port here, so you can't reach anyone."
+                  : "Only port 443 stays open, so your connections go through the TURN server. Everyone connects again."
+              }
+              isOn={isBehindFirewall}
+              onChange={chat.demo.setFirewall}
+              disabled={!online}
+            />
+            <DemoSwitch
+              label="Take the signaling server down"
+              note="For everyone on this site, for two minutes at most. Newcomers can't join, but people who are connected can keep chatting."
+              isOn={isDemoOutage}
+              onChange={chat.demo.setOutage}
+              disabled={isOffline}
+            />
+          </>
+        )}
+        {switches.map((props) => (
+          <DemoSwitch key={props.label} {...props} />
+        ))}
+      </div>
       <Facts
         facts={{
           Room: chat.roomName,
@@ -83,15 +95,7 @@ export function StatusView({ chat, info }: { chat: Chat; info?: RoomInfo }) {
   )
 }
 
-type DemoSwitchProps = {
-  label: string
-  note: string
-  isOn: boolean
-  onChange: (isOn: boolean) => void
-  disabled?: boolean
-}
-
-function DemoSwitch(props: DemoSwitchProps) {
+function DemoSwitch(props: DevSwitch & { disabled?: boolean }) {
   const { label, note, isOn, onChange, disabled } = props
   const id = useId()
   return (

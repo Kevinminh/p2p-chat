@@ -124,8 +124,9 @@ test("10,000 demo messages stay fast, and stay in one window", async ({
   const bob = await join(browser, room, "Bob")
   await isWith(ann, 2)
 
-  await ann.getByRole("button", { name: "More options" }).click()
-  await ann.getByRole("menuitem", { name: /10,000 demo/ }).click()
+  await ann.getByRole("button", { name: "DEV mode" }).click()
+  const demo = ann.getByRole("switch", { name: /10,000 demo/ })
+  await demo.click()
   await expect(ann.getByText(/^10000\. /)).toBeVisible()
   expect(await ann.getByRole("article").count()).toBeLessThan(60)
 
@@ -156,6 +157,11 @@ test("10,000 demo messages stay fast, and stay in one window", async ({
   await expect(cat.getByText("Hi Bob", { exact: true })).toBeVisible()
   await expect(cat.getByRole("article")).toHaveCount(2)
   await expect(bob.getByRole("article")).toHaveCount(2)
+
+  // The bar above the messages and the switch do the same.
+  await ann.getByRole("button", { name: "Remove demo" }).click()
+  await expect(demo).not.toBeChecked()
+  await expect(ann.getByRole("article")).toHaveCount(2)
 })
 
 test("dev mode shows the connections and the log, but no addresses", async ({
